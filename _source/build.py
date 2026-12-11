@@ -771,7 +771,7 @@ def build_directory():
       <label class="toggle members-only" for="f-free"><input type="checkbox" id="f-free"><span>Free only</span></label>
     </div>
   </div>
-  <div class="result-bar"><span>Showing <strong id="result-count">{len(OPPS)} opportunities</strong></span><button class="btn btn-ghost btn-sm" id="f-reset" type="button">Clear filters</button></div>
+  <div class="result-bar"><span>Showing <strong id="result-count">{len(OPPS)} opportunities</strong></span><span class="result-tools"><button class="btn btn-ghost btn-sm" type="button" data-post-roundup>{icon("instagram")}Make a deadlines post</button><button class="btn btn-ghost btn-sm" id="f-reset" type="button">Clear filters</button></span></div>
   <div class="card-grid" id="directory">{cards}</div>
   <div class="more-row members-only"><button class="btn btn-ghost" id="show-more" type="button" hidden>{icon("plus")}<span>Show more</span></button></div>
   {lock_card(f"See all {len(OPPS)} opportunities, free", f'<span data-lock-more>You are seeing a preview.</span> Members get every listing with filters by status, place, level and cost, plus official links, how-to-apply steps, the deadline calendar and a personal tracker.',
@@ -782,7 +782,7 @@ def build_directory():
     <a class="btn btn-navy" href="submit.html">Submit an opportunity</a>
   </div>
 </div></section>"""
-    return page("opportunities.html", "Opportunities", "Browse verified hackathons, CTFs, fellowships, scholarships, events, courses, volunteering and student programmes open to students in Nepal.", body, "opportunities.html")
+    return page("opportunities.html", "Opportunities", "Browse verified hackathons, CTFs, fellowships, scholarships, events, courses, volunteering and student programmes open to students in Nepal.", body, "opportunities.html", scripts=("data.js", "postmaker.js"))
 
 TICK_LABEL = {"Closes": "Applications close in", "Opens": "Applications open in", "Starts": "Starts in", "Ends": "Happening now · ends in"}
 
@@ -811,6 +811,17 @@ def ticker_html(o):
       {static}
       <p class="ticker-when" data-ticker-when{'' if target or done else ' hidden'}>{e(when)}</p>
     </div>"""
+
+def post_data(o):
+    """The listing's details for the post maker (assets/js/postmaker.js), as JSON in data-post."""
+    c = CAT[o["category"]]
+    p = {"s": o["slug"], "t": o["title"], "c": o["category"], "cl": c[1], "o": o["organizer"], "mode": o["mode"], "loc": o["location"],
+         "f": 1 if o["free"] else 0, "lv": o["level"], "b": o["base"], "op": o.get("opens", ""), "dl": o["deadline"], "st": o["start"], "en": o["end"],
+         "w": short_when(o), "u": canonical(o)}
+    return e(json.dumps(p, ensure_ascii=False, separators=(",", ":")))
+
+def post_button(o):
+    return f'<button class="share-link share-post" type="button" data-post="{post_data(o)}">{icon("instagram")}Make a post</button>'
 
 def build_detail(o):
     c = CAT[o["category"]]
@@ -876,6 +887,7 @@ def build_detail(o):
     </ul>
     <h2>Share it with a friend</h2>
     <div class="share-row">{shares}</div>
+    <p class="share-post-row">{post_button(o)}<span>Turn this listing into a ready-made image for Instagram, Facebook or WhatsApp Status.</span></p>
     <details class="report">
       <summary>{icon("flag")}Report a problem with this listing</summary>
       <form data-form="report" data-subject="Listing report: {e(o['title'])}" novalidate>
@@ -929,7 +941,7 @@ def build_detail(o):
     # part of the page is for members only: tell search engines (paywalled-content markup)
     ld.append({"@context": "https://schema.org", "@type": "WebPage", "name": o["title"], "url": canonical(o), "isAccessibleForFree": False,
                "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".members-content"}})
-    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld)
+    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js",))
 
 def build_ics(o):
     def ev(uid, title, s, en, desc):
@@ -1902,7 +1914,7 @@ def build_listing_shell():
   <p class="eyebrow">Opportunities</p><h1>Loading this listing...</h1><p>One moment while we fetch the latest details.</p>
 </div></div></section></div>
 <template id="tpl-google">{GOOGLE_G}</template>"""
-    return page("listing.html", "Opportunity", "An opportunity listed on SWABUD.", body, "opportunities.html", noindex=True, page_id="listing")
+    return page("listing.html", "Opportunity", "An opportunity listed on SWABUD.", body, "opportunities.html", noindex=True, page_id="listing", scripts=("postmaker.js",))
 
 def build_admin():
     """admin.html: add, edit and publish opportunities without touching code (assets/js/admin.js, supabase/admin.sql)."""

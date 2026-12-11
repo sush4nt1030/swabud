@@ -120,6 +120,20 @@ In **Authentication > Sign In / Providers > Email**, keep **Confirm email** on a
 
 **cPanel / any web host:** upload everything except `_source/` and `supabase/` into `public_html`. `.htaccess` sets the 404 page, caching and the HTTPS redirect, and blocks those two folders.
 
+## Post maker: listings as Instagram posts
+
+Every listing page has a **Make a post** button (under "Share it with a friend"). It draws a branded SWABUD image in the browser, with nothing uploaded anywhere:
+
+- **Sizes:** square post (1080 × 1080) and Story (1080 × 1920, with Instagram's top and bottom kept clear).
+- **Styles:** Navy, Lime and Light, in the brand colours and fonts.
+- **What's on it:** category, title, organizer, a live "8 days left to apply" countdown in Nepal time, when, where, cost and the listing's swabud.tech address.
+- **Caption:** a ready-to-paste caption with the key dates and hashtags, and a **Copy caption** button.
+- **Download image** saves a PNG. On phones, **Share** sends the image straight to Instagram, WhatsApp or Facebook.
+
+On the Opportunities page, **Make a deadlines post** makes a roundup image of the next open deadlines ("Apply before it's too late"). It's handy for a weekly post.
+
+The code is in `assets/js/postmaker.js`. It works for everyone, logged in or not, and for listings that were just published from the admin panel too.
+
 ## Admin panel: publish opportunities without code
 
 `admin.html` (https://swabud.tech/admin.html) lets the SWABUD team add, edit, publish, unpublish and remove opportunities from a form, and turn student submissions into listings. No code, no build, no upload.
@@ -192,6 +206,8 @@ Sources and learning links live in `_source/data/sources.json` and `_source/data
 - Colours: Midnight Navy `#101C30`, Electric Lime `#C6F36A`, Slate `#526174`, Mist `#F4F7FA`.
 - Fonts (Google Fonts): Unbounded for headings, Manrope for text, JetBrains Mono for labels and dates.
 - Logos in `assets/img/`: `logo-wordmark.svg` (light backgrounds), `logo-wordmark-white.svg` (dark), `logo-lockup*.svg` (with tagline), `logo-badge.svg`, `icon.svg` (favicon and app icon). Originals in `assets/img/brand/originals/`. Partner logos in `assets/img/partners/`.
-#   s w a b u d  
- #   s w a b u d  
+#   s w a b u d 
+ 
+ #   s w a b u d 
+ 
  

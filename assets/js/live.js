@@ -145,6 +145,12 @@
     return '<div class="countdown-big" data-ticker aria-live="off"><small data-ticker-label>When</small><div class="ticker" data-ticker-units hidden>' + units +
       '</div><strong class="ticker-done" data-ticker-done hidden></strong><p class="ticker-when" data-ticker-when hidden></p></div>';
   }
+  /* the listing's details for the post maker (assets/js/postmaker.js) */
+  function postData(o) {
+    var c = CAT[o.category];
+    return { s: o.slug, t: o.title, c: o.category, cl: c[1], o: o.organizer, mode: o.mode, loc: o.location, f: o.free ? 1 : 0, lv: o.level,
+      b: o.base, op: o.opens, dl: o.deadline, st: o.start, en: o.end, w: shortWhen(o), u: shareUrl(o) };
+  }
   function detailHTML(o) {
     var c = CAT[o.category], cd = countdown(o), share = shareUrl(o), today = todayISO();
     var steps = o.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
@@ -183,6 +189,8 @@
         "Never pay an agent or a third party to apply. Official programmes say clearly if there is a fee.", "Save a copy of your application and any confirmation email."]
         .map(function (t) { return "<li>" + icon("check") + "<span>" + t + "</span></li>"; }).join("") + "</ul>" +
       '<h2>Share it with a friend</h2><div class="share-row">' + shares + "</div>" +
+      '<p class="share-post-row"><button class="share-link share-post" type="button" data-post="' + esc(JSON.stringify(postData(o))) + '">' + icon("instagram") +
+      "Make a post</button><span>Turn this listing into a ready-made image for Instagram, Facebook or WhatsApp Status.</span></p>" +
       '<p style="margin-top:1.5rem"><a class="share-link" href="' + esc(report) + '">' + icon("flag") + "Report a problem with this listing</a></p>" +
       "</article>" +
       '<aside class="factsheet" aria-label="Key facts">' + tickerHTML() +
