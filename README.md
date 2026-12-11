@@ -134,6 +134,28 @@ On the Opportunities page, **Make a deadlines post** makes a roundup image of th
 
 The code is in `assets/js/postmaker.js`. It works for everyone, logged in or not, and for listings that were just published from the admin panel too.
 
+## Nepali dates, application planner and plain-language search
+
+**Nepali dates (B.S.).** Every listing shows its deadline and event dates in Bikram Sambat too ("In Nepali date (B.S.)" in the key facts, for example *Apply by पुस ४, २०८३*). The calendar shows the B.S. day under each date, the footer shows today's date in B.S., and post-maker captions add the B.S. deadline. The conversion is done in the browser by `assets/js/nepali-date.js`, which has month lengths for 2082 to 2090 B.S. Dates outside that range are left blank rather than guessed. **When the government publishes a new year's calendar, compare its month lengths with the table at the top of that file.**
+
+**Plan my application.** Every listing page has a *Plan your application* box. One click makes a dated, step-by-step plan from today to the deadline, made for the kind of opportunity:
+- **Scholarships:** documents, recommendation letters, essays, feedback.
+- **Hackathons:** team, ideas, registration, the day before.
+- **CTFs:** practice platforms, tools, team plan.
+- **Internships:** CV, portfolio, cover letter, interview practice.
+- **Always-open listings** get a 4-week plan.
+
+Each step shows both A.D. and B.S. dates. Students can tick steps off (saved in their browser), **add every step to their calendar** in one `.ics` file with 7:15 PM Nepal-time reminders, or **copy the plan** to send to their team on WhatsApp or Viber. The templates are at the top of `assets/js/planner.js`.
+
+**Plain-language search.** On the Opportunities page, students can type what they want the way they'd say it: *free online CTF for beginners*, *scholarships abroad closing this month*, *hackathon in Nepal*. The search picks out:
+- the category
+- the place (in Nepal, online or abroad)
+- "free"
+- "beginner"
+- a time frame (today, this week or this month)
+
+It shows what it understood as tags under the search box. Any other words are searched as usual, and a listing's own name (say *Learning Planet*) is always searched as typed. The rules are in `assets/js/main.js` (search for "plain-language search").
+
 ## Admin panel: publish opportunities without code
 
 `admin.html` (https://swabud.tech/admin.html) lets the SWABUD team add, edit, publish, unpublish and remove opportunities from a form, and turn student submissions into listings. No code, no build, no upload.

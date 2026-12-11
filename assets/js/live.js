@@ -184,6 +184,9 @@
       '<div class="members-only members-content"><h2>How to apply</h2>' + (steps ? "<ol>" + steps + "</ol>" : "<p>Follow the steps on the official page.</p>") + note +
       "<h2>What it costs and what you get</h2><p><strong>Cost:</strong> " + esc(o.cost) + "</p><p><strong>Benefits:</strong> " + esc(o.benefits) + "</p></div>" +
       lockCard(o) +
+      '<section class="ap-box" data-plan-box><h2>Plan your application</h2><p>Get a step-by-step plan from today to the deadline, made for this kind of opportunity, with every step in your calendar.</p>' +
+      '<button class="btn btn-navy btn-sm" type="button" data-plan="' + esc(JSON.stringify(postData(o))) + '">' + icon("list") + "Make my plan</button>" +
+      '<div class="ap-out" data-plan-out hidden></div></section>' +
       '<h2>Before you apply</h2><ul class="checklist">' +
       ["Open the official page and confirm the dates in Nepal time.", "Read the eligibility rules in full, including age and country.",
         "Never pay an agent or a third party to apply. Official programmes say clearly if there is a fee.", "Save a copy of your application and any confirmation email."]
@@ -195,6 +198,7 @@
       "</article>" +
       '<aside class="factsheet" aria-label="Key facts">' + tickerHTML() +
       "<dl><div><dt>Status</dt><dd>" + pill(o) + "</dd></div><div><dt>When</dt><dd>" + esc(shortWhen(o)) + "</dd></div>" +
+      '<div data-bs-row hidden><dt>In Nepali date (B.S.)</dt><dd class="bs-dates" data-bs-dates="' + esc((o.deadline && o.deadline >= today ? o.deadline : "") + "|" + o.start + "|" + o.end) + '"></dd></div>' +
       "<div><dt>Format and location</dt><dd>" + esc(o.mode) + (o.location ? " · " + esc(o.location) : "") + "</dd></div>" +
       '<div class="members-only"><dt>Cost</dt><dd>' + esc(o.cost) + '</dd></div><div class="members-only"><dt>Benefits</dt><dd>' + esc(o.benefits) + "</dd></div>" +
       '<div class="members-only"><dt>Level</dt><dd>' + esc(o.level) + "</dd></div><div><dt>Last verified by SWABUD</dt><dd>" + esc(verified) + "</dd></div></dl>" +

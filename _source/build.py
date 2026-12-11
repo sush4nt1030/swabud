@@ -373,12 +373,13 @@ def footer(pre):
       </div>
     </div>
     <div class="foot-bottom">
-      <span>&copy; <span data-year>{BUILD_DATE.year}</span> SWABUD · swabud.tech · Discover. Connect. Grow.</span>
+      <span>&copy; <span data-year>{BUILD_DATE.year}</span> SWABUD · swabud.tech · Discover. Connect. Grow. <span class="bs-today" data-bs-today hidden></span></span>
       <span>Opportunities are run by their organizers. Always confirm details on the official site before applying.</span>
     </div>
   </div>
 </footer>
 <script src="{pre}assets/js/main.js?v={VER}" defer></script>
+<script src="{pre}assets/js/nepali-date.js?v={VER}" defer></script>
 <script src="{pre}assets/js/auth.js?v={VER}" defer></script>
 <script src="{pre}assets/js/member.js?v={VER}" defer></script>
 <script src="{pre}assets/js/live.js?v={VER}" defer></script>
@@ -760,7 +761,7 @@ def build_directory():
 <section class="section" style="padding-top:2rem"><div class="wrap">
   <div class="filters" role="search">
     <div class="filter-row">
-      <div class="field field-search"><label for="f-q">Search</label><input class="input" id="f-q" type="search" placeholder="Title, organizer, skill or place" autocomplete="off"></div>
+      <div class="field field-search"><label for="f-q">Search</label><input class="input" id="f-q" type="search" placeholder="Try: free online CTF for beginners" autocomplete="off"></div>
       <div class="field members-only"><label for="f-status">Status</label><select class="input" id="f-status"><option value="all">Any status</option><option value="open">Open now</option><option value="closing">Closing soon (7 days)</option><option value="live">Happening now</option><option value="upcoming">Upcoming</option><option value="closed">Closed</option></select></div>
       <div class="field members-only"><label for="f-region">Where</label><select class="input" id="f-region"><option value="all">Anywhere</option><option value="nepal">In Nepal</option><option value="online">Online</option><option value="abroad">Abroad</option></select></div>
       <div class="field members-only"><label for="f-level">Level</label><select class="input" id="f-level"><option value="all">Any level</option>{''.join(f'<option>{e(l)}</option>' for l in levels)}</select></div>
@@ -771,6 +772,7 @@ def build_directory():
       <label class="toggle members-only" for="f-free"><input type="checkbox" id="f-free"><span>Free only</span></label>
     </div>
   </div>
+  <p class="understood" id="f-understood" aria-live="polite" hidden></p>
   <div class="result-bar"><span>Showing <strong id="result-count">{len(OPPS)} opportunities</strong></span><span class="result-tools"><button class="btn btn-ghost btn-sm" type="button" data-post-roundup>{icon("instagram")}Make a deadlines post</button><button class="btn btn-ghost btn-sm" id="f-reset" type="button">Clear filters</button></span></div>
   <div class="card-grid" id="directory">{cards}</div>
   <div class="more-row members-only"><button class="btn btn-ghost" id="show-more" type="button" hidden>{icon("plus")}<span>Show more</span></button></div>
@@ -878,6 +880,12 @@ def build_detail(o):
     {lock_card("Unlock how to apply", "Create a free SWABUD account to see the full listing and keep track of it.",
                ["The official application link", "Step-by-step how to apply" + (" and SWABUD's tips" if o["notes"] else ""), "Cost, benefits and level", "Calendar reminders and your personal tracker"],
                f"opportunities/{o['slug']}.html", pre, "lock-inline")}
+    <section class="ap-box" data-plan-box>
+      <h2>Plan your application</h2>
+      <p>Get a step-by-step plan from today to the deadline, made for this kind of opportunity, with every step in your calendar.</p>
+      <button class="btn btn-navy btn-sm" type="button" data-plan="{post_data(o)}">{icon("list")}Make my plan</button>
+      <div class="ap-out" data-plan-out hidden></div>
+    </section>
     <h2>Before you apply</h2>
     <ul class="checklist">
       <li>{icon("check")}<span>Open the official page and confirm the dates in Nepal time.</span></li>
@@ -910,6 +918,7 @@ def build_detail(o):
     <dl>
       <div><dt>Status</dt><dd>{pill(o)}</dd></div>
       <div><dt>When</dt><dd>{e(short_when(o))}</dd></div>
+      <div data-bs-row hidden><dt>In Nepali date (B.S.)</dt><dd class="bs-dates" data-bs-dates="{o['deadline'] if o['deadline'] and d(o['deadline']) >= BUILD_DATE else ''}|{o['start']}|{o['end']}"></dd></div>
       <div><dt>Format and location</dt><dd>{e(o['mode'])} · {e(o['location'])}</dd></div>
       <div class="members-only"><dt>Cost</dt><dd>{e(o['cost'])}</dd></div>
       <div class="members-only"><dt>Benefits</dt><dd>{e(o['benefits'])}</dd></div>
@@ -941,7 +950,7 @@ def build_detail(o):
     # part of the page is for members only: tell search engines (paywalled-content markup)
     ld.append({"@context": "https://schema.org", "@type": "WebPage", "name": o["title"], "url": canonical(o), "isAccessibleForFree": False,
                "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".members-content"}})
-    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js",))
+    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js", "planner.js"))
 
 def build_ics(o):
     def ev(uid, title, s, en, desc):
@@ -994,7 +1003,7 @@ def build_calendar():
             label = {"deadline": "Deadline", "opens": "Applications open"}.get(kind) or ("Happening now" if ongoing else ("Event" if o["category"] == "events" else "Starts"))
             gl = gcal(o, kind if kind in ("deadline", "opens") else "event")
             rows += f"""<li class="cal-item" {data_attrs(o)} data-slug="{o['slug']}" data-date="{dt.isoformat()}" data-kind="{kind}">
-  <span class="board-date cal-date"><b>{dt.day}</b><small>{dt.strftime('%a')}</small></span>
+  <span class="board-date cal-date"><b>{dt.day}</b><small>{dt.strftime('%a')}</small><small class="bs-day" data-bs="{dt.isoformat()}" data-bs-short hidden></small></span>
   <span class="cal-body"><span class="cal-kind cal-{kind}">{label}</span><a href="opportunities/{o['slug']}.html">{e(o['title'])}</a>
   <span class="cal-meta">{pill(o)}<span>{e(o['location'].split(' (')[0])}</span></span></span>
   {ext(gl, icon("calendar") + '<span class="visually-hidden">Add ' + e(o['title']) + ' to </span>Google Calendar', "share-link cal-add")}
@@ -1012,7 +1021,7 @@ def build_calendar():
     for dt, kind, o in items[:4]:
         label = {"deadline": "Deadline", "opens": "Applications open"}.get(kind) or ("Happening now" if d(o["start"]) < BUILD_DATE else ("Event" if o["category"] == "events" else "Starts"))
         teaser += f"""<li class="cal-item cal-teaser" {data_attrs(o)}>
-  <span class="board-date cal-date"><b>{dt.day}</b><small>{dt.strftime('%b')}</small></span>
+  <span class="board-date cal-date"><b>{dt.day}</b><small>{dt.strftime('%b')}</small><small class="bs-day" data-bs="{dt.isoformat()}" data-bs-short hidden></small></span>
   <span class="cal-body"><span class="cal-kind cal-{kind}">{label}</span><a href="opportunities/{o['slug']}.html">{e(o['title'])}</a>
   <span class="cal-meta">{pill(o)}</span></span>
 </li>"""
@@ -1914,7 +1923,7 @@ def build_listing_shell():
   <p class="eyebrow">Opportunities</p><h1>Loading this listing...</h1><p>One moment while we fetch the latest details.</p>
 </div></div></section></div>
 <template id="tpl-google">{GOOGLE_G}</template>"""
-    return page("listing.html", "Opportunity", "An opportunity listed on SWABUD.", body, "opportunities.html", noindex=True, page_id="listing", scripts=("postmaker.js",))
+    return page("listing.html", "Opportunity", "An opportunity listed on SWABUD.", body, "opportunities.html", noindex=True, page_id="listing", scripts=("postmaker.js", "planner.js"))
 
 def build_admin():
     """admin.html: add, edit and publish opportunities without touching code (assets/js/admin.js, supabase/admin.sql)."""

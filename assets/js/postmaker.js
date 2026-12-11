@@ -251,7 +251,8 @@
     events: "#TechEvents", courses: "#FreeCourses #Learning", volunteering: "#Volunteering", programs: "#StudentPrograms" };
   function captionListing(o) {
     var cd = countdownParts(o), lines = [o.t, "By " + o.o, ""];
-    if (cd.big) lines.push(cd.big + " " + cd.unit + " (" + cd.sub + ", Nepal time)");
+    var bs = SW.bsText && o.dl ? SW.bsText(o.dl) : "";
+    if (cd.big) lines.push(cd.big + " " + cd.unit + " (" + cd.sub + (bs && cd.sub.indexOf("Apply by") === 0 ? " / " + bs : "") + ", Nepal time)");
     else if (cd.unit) lines.push(cd.unit);
     if (o.w) lines.push("When: " + o.w);
     if (o.loc || o.mode) lines.push("Where: " + (o.loc || o.mode));

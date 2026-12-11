@@ -319,13 +319,85 @@
       if (f === "upcoming") return s === "upcoming" || s === "recurring";
       return s === f;
     }
+    /* plain-language search: "free online ctf for beginners closing this month" becomes
+       category CTF, online, free, beginner-friendly and a deadline within 31 days, plus any words left over */
+    var understoodEl = document.getElementById("f-understood");
+    var NL = [
+      ["cat", "hackathons", /\b(hackathons?|hack ?fests?|competitions?|contests?|ideathons?|game ?jams?)\b/],
+      ["cat", "ctf", /\b(ctfs?|capture the flag|wargames?)\b/],
+      ["cat", "internships", /\b(internships?|interns?|fellowships?|fellows?|jobs?|trainee(ship)?s?)\b/],
+      ["cat", "scholarships", /\b(scholarships?|study abroad|masters? degrees?|phd|bachelor'?s degrees?|funding|stipends?)\b/],
+      ["cat", "events", /\b(events?|conferences?|meetups?|summits?|workshops?|expos?|seminars?|talks?)\b/],
+      ["cat", "courses", /\b(courses?|certifications?|certificates?|classes|tutorials?|learn(ing)?|bootcamps?|mooc)\b/],
+      ["cat", "volunteering", /\b(volunteer(ing|s)?|social work|community service)\b/],
+      ["cat", "programs", /\b(programs?|programmes?|perks?|student packs?|free licen[cs]es?|ambassadors?)\b/],
+      ["region", "online", /\b(online|remote|virtual|from home)\b/],
+      ["region", "abroad", /\b(abroad|international|overseas|foreign|outside nepal)\b/],
+      ["region", "nepal", /\b(in nepal|nepal|local)\b/],
+      ["free", 1, /\b(free|no fees?|free of cost|without fees?|zero cost)\b/],
+      ["level", "beginner", /\b(beginners?|newbies?|no experience|first[- ]timers?|easy|starter)\b/],
+      ["within", 0, /\b(today|tonight)\b/],
+      ["within", 7, /\b(this week|next 7 days|7 days|closing soon|urgent|soon)\b/],
+      ["within", 31, /\b(this month|next month|30 days|31 days)\b/],
+      ["open", 1, /\b(open now|still open|open|accepting)\b/]
+    ];
+    var STOP = /\b(show|find|me|i|want|need|looking|for|the|a|an|and|or|with|of|to|in|on|at|that|which|are|is|any|some|all|students?|opportunit(y|ies)|please|best|good|latest|new|upcoming|closing|deadlines?|apply|available)\b/g;
+    function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+    var CAT_NAME = {}; chips.forEach(function (c) { if (c.dataset.cat) CAT_NAME[c.dataset.cat] = c.textContent; });
+    function understand(raw) {
+      var q = " " + raw.toLowerCase().replace(/[^a-z0-9'\s-]+/g, " ") + " ", got = {};
+      NL.forEach(function (r) {
+        if (got[r[0]] !== undefined && r[0] !== "within") return;
+        var m = q.match(r[2]);
+        if (!m) return;
+        if (r[0] === "within") got.within = got.within === undefined ? r[1] : Math.min(got.within, r[1]);
+        else got[r[0]] = r[1];
+        q = q.replace(r[2], " ");
+      });
+      got.words = q.replace(STOP, " ").split(/\s+/).filter(function (w) { return w.length > 1; });
+      got.smart = Object.keys(got).length > 1;
+      return got;
+    }
+    function describe(u) {
+      var bits = [];
+      if (u.cat) bits.push(CAT_NAME[u.cat] || u.cat);
+      if (u.region) bits.push({ nepal: "In Nepal", online: "Online", abroad: "Abroad" }[u.region]);
+      if (u.free) bits.push("Free");
+      if (u.level) bits.push("Beginner-friendly");
+      if (u.within !== undefined) bits.push(u.within === 0 ? "Closes today" : "Closes within " + u.within + " days");
+      else if (u.open) bits.push("Open now");
+      if (u.words.length) bits.push("\u201C" + u.words.join(" ") + "\u201D");
+      return bits;
+    }
     function apply() {
       cards = Array.prototype.slice.call(dir.querySelectorAll(".opp-card")); /* live.js can add cards after load */
-      var q = (qIn.value || "").trim().toLowerCase(), matches = [], member = isMember();
+      var raw = (qIn.value || "").trim(), q = raw.toLowerCase(), matches = [], member = isMember();
+      var u = raw ? understand(raw) : { words: [], smart: false }, now = Date.now();
+      /* a listing's own name (say "Learning Planet") is searched as typed */
+      if (u.smart && cards.some(function (c) { return (c.dataset.title || "").indexOf(q) !== -1; })) u = { words: [], smart: false };
+      var terms = q.split(/\s+/).filter(Boolean);
+      function has(text, w) { return text.indexOf(w) !== -1; }
+      if (understoodEl) {
+        var bits = u.smart ? describe(u) : [];
+        understoodEl.hidden = !bits.length;
+        if (bits.length) understoodEl.innerHTML = "<span>Searching for</span> " + bits.map(function (b) { return '<b class="tag">' + esc(b) + "</b>"; }).join(" ");
+      }
+      function smartOk(d, s, card) {
+        if (u.cat && d.cat !== u.cat) return false;
+        if (u.region && d.region !== u.region) return false;
+        if (u.free && d.free !== "1") return false;
+        if (u.level && !/beginner|all levels/i.test(d.level || "")) return false;
+        if (u.within !== undefined) {
+          var t = Number(card.getAttribute("data-live-target") || 0);
+          if (!(s === "open" || s === "closing") || !t || t - now > (u.within + 1) * DAY) return false;
+        }
+        if (u.open && !(s === "open" || s === "closing" || s === "rolling" || s === "live")) return false;
+        return u.words.every(function (w) { return has(d.search, w); });
+      }
       cards.forEach(function (card) {
         var d = card.dataset, s = card.getAttribute("data-live-status");
         /* visitors can search and pick a category; the other filters are for members */
-        var ok = (!cat || d.cat === cat) && (!q || d.search.indexOf(q) !== -1) && (!member || (matchStatus(s, stIn.value) &&
+        var ok = (!cat || d.cat === cat) && (!q || (u.smart ? smartOk(d, s, card) : terms.every(function (w) { return has(d.search, w); }))) && (!member || (matchStatus(s, stIn.value) &&
           (regIn.value === "all" || d.region === regIn.value) &&
           (lvIn.value === "all" || d.level === lvIn.value) &&
           (!freeIn.checked || d.free === "1")));
