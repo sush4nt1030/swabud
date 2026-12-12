@@ -240,7 +240,7 @@ N_SOURCES = sum(len(g["items"]) for g in SOURCES)
 
 # ---------------------------------------------------------------- layout
 # who: "all" = everyone, "m" = members (logged in), "v" = visitors only
-NAV = [("opportunities.html", "Opportunities", "all"), ("check.html", "Is it real?", "all"), ("calendar.html", "Calendar", "m"), ("sources.html", "Sources", "m"), ("learn.html", "Learn", "m"),
+NAV = [("opportunities.html", "Opportunities", "all"), ("tools.html", "Student tools", "all"), ("calendar.html", "Calendar", "m"), ("sources.html", "Sources", "m"), ("learn.html", "Learn", "m"),
        ("career.html", "Career", "m"), ("about.html", "About", "all"), ("index.html#partners", "Partners", "v"), ("contact.html", "Contact", "v")]
 WHO_CLASS = {"all": "", "m": ' class="members-only"', "v": ' class="visitors-only"'}
 LOCK_TAG = '<span class="lock-ic visitors-only" title="Members only">' + '<svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span class="visually-hidden">(members only)</span></span>'
@@ -335,6 +335,7 @@ def footer(pre):
           <li><a href="{pre}opportunities.html#hackathons">Hackathons</a></li>
           <li><a href="{pre}opportunities.html#ctf">CTFs</a></li>
           <li><a href="{pre}opportunities.html#scholarships">Scholarships</a></li>
+          <li><a href="{pre}tools.html">Student tools</a></li>
           <li><a href="{pre}calendar.html">Deadline calendar</a>{LOCK_TAG}</li>
           <li><a href="{pre}sources.html">Opportunity sources</a>{LOCK_TAG}</li>
           <li><a href="{pre}learn.html">Learning paths</a>{LOCK_TAG}</li>
@@ -624,18 +625,24 @@ def build_home():
   <a class="strip-cta" href="organizers.html#partner-form">{icon("plus")}Your community here</a>
 </div></section>
 
-<section class="section"><div class="wrap">
+<section class="section tools-home"><div class="wrap">
+  <div class="section-head"><div><p class="eyebrow">New · free student tools</p><h2>Problems every student in Nepal knows. Tools that fix them.</h2><p>Check if an offer is a scam, check a consultancy's bill against official fees, ask for opportunities in your province, and put SWABUD on your college notice board.</p></div>
+  <a class="link-arrow" href="tools.html">All student tools {icon("arrow")}</a></div>
+  <div class="tool-grid">{tool_cards()}</div>
+</div></section>
+
+<section class="section section-alt"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Start from your goal</p><h2>What do you want to do next?</h2><p>Pick a goal and we'll point you to the opportunities and guides that lead there.</p></div></div>
   <div class="goal-grid">{goal_html}</div>
 </div></section>
 
-<section class="section section-alt"><div class="wrap">
+<section class="section"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">On the board now</p><h2>Verified and worth your time</h2><p>Each card shows who it's for, when it happens and what it costs. Tap the bookmark to save it for later.</p></div>
   <a class="link-arrow" href="opportunities.html">All {n['total']} opportunities {icon("arrow")}</a></div>
   <div class="card-grid">{cards}</div>
 </div></section>
 
-<section class="section" id="membership" style="scroll-margin-top:80px"><div class="wrap">
+<section class="section section-alt" id="membership" style="scroll-margin-top:80px"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Free account</p><h2>Browse as a visitor. Unlock everything as a member.</h2><p>A SWABUD account is free for every student. Sign up with Google or email in under a minute, and the whole platform opens up.</p></div></div>
   <div class="plans">
     <div class="plan">
@@ -657,13 +664,13 @@ def build_home():
   </div>
 </div></section>
 
-<section class="section section-alt"><div class="wrap">
+<section class="section"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Browse</p><h2>Eight kinds of opportunity</h2><p>From your first CTF to a fully funded master's degree.</p></div>
   <a class="link-arrow" href="opportunities.html">Open the directory {icon("arrow")}</a></div>
   <div class="cat-grid">{tiles}</div>
 </div></section>
 
-<section class="section" id="alerts" style="scroll-margin-top:80px"><div class="wrap split">
+<section class="section section-alt" id="alerts" style="scroll-margin-top:80px"><div class="wrap split">
   <div>
     <p class="eyebrow">Get alerts</p>
     <h2 style="margin-top:.6rem">New opportunities, straight to your inbox</h2>
@@ -685,7 +692,7 @@ def build_home():
   </form>
 </div></section>
 
-<section class="section section-alt" id="partners" style="scroll-margin-top:80px"><div class="wrap">
+<section class="section" id="partners" style="scroll-margin-top:80px"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Partners</p><h2>Built with student communities</h2><p>SWABUD works with communities that share our goal: every student in Nepal should hear about real opportunities in time.</p></div>
   <a class="link-arrow" href="organizers.html#partner-form">Partner with SWABUD {icon("arrow")}</a></div>
   <div class="partner-grid">{partner_cards()}</div>
@@ -811,7 +818,7 @@ def build_check():
     data = json.dumps(check_data(), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     body = page_head("Stay safe", "Is this opportunity real?",
                      "Got a scholarship message, an internship offer, a poster or a link and not sure about it? Paste it here. We compare it with the official sites SWABUD has verified and look for the warning signs used in student scams in Nepal.",
-                     [("index.html", "Home"), ("", "Is it real?")]) + f"""
+                     [("index.html", "Home"), ("tools.html", "Student tools"), ("", "Is it real?")]) + f"""
 <section class="section" style="padding-top:2rem"><div class="wrap ck-wrap">
   <form class="form-card ck-form" id="check-form" novalidate>
     <label class="label" for="check-text">Paste the link, message or offer</label>
@@ -835,7 +842,224 @@ def build_check():
 </div></section>
 <script>window.SWABUD_CHECK = {data};</script>"""
     return page("check.html", "Is this opportunity real? Scam checker", "Paste a scholarship message, internship offer or link to check it against verified official sites and the warning signs of student scams in Nepal.",
-                body, "check.html", scripts=("check.js",))
+                body, "tools.html", scripts=("check.js",))
+
+# ---------------------------------------------------------------- student tools: quote checker, demand map, notice-board poster
+# Official study-abroad costs, as published on the official pages below. Check them again when they change (usually each April or July).
+# Rates: Nepal Rastra Bank selling rates, NPR per unit.
+COST_ASOF = "2026-12-11"
+NRB = {"USD": 148.73, "GBP": 192.79, "EUR": 160.97, "AUD": 98.87, "CAD": 104.57, "JPY": 0.928, "NPR": 1}
+COUNTRIES = [
+    {"id": "uk", "name": "United Kingdom", "lines": [
+        {"id": "visa", "label": "Student visa application", "amt": 558, "cur": "GBP", "url": "https://www.gov.uk/student-visa", "note": "From 8 April 2026, applying from outside the UK."},
+        {"id": "ihs", "label": "Immigration Health Surcharge", "amt": 776, "cur": "GBP", "per": "year", "url": "https://www.gov.uk/healthcare-immigration-application", "note": "£776 for each year of your visa. Paid online on gov.uk, never to an agent."}],
+     "extra": "A TB test is required for applicants from Nepal: pay the approved clinic directly. Some universities charge a small CAS fee; it is listed on the university's own website."},
+    {"id": "au", "name": "Australia", "lines": [
+        {"id": "visa", "label": "Student visa (subclass 500)", "amt": 2500, "cur": "AUD", "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500", "note": "From 1 July 2026. Paid in ImmiAccount."}],
+     "extra": "Overseas Student Health Cover (OSHC) is required and its price depends on the insurer and course length. Buy it from the insurer or through your university."},
+    {"id": "ca", "name": "Canada", "lines": [
+        {"id": "visa", "label": "Study permit", "amt": 150, "cur": "CAD", "url": "https://ircc.canada.ca/english/information/fees/fees.asp", "note": "Paid online to IRCC."},
+        {"id": "bio", "label": "Biometrics", "amt": 85, "cur": "CAD", "url": "https://ircc.canada.ca/english/information/fees/fees.asp", "note": "Paid online to IRCC with the application."}],
+     "extra": "Your college or university may ask for a tuition deposit. Pay it only to the institution's own account named on your letter of acceptance."},
+    {"id": "us", "name": "United States", "lines": [
+        {"id": "visa", "label": "F-1 visa application (MRV fee)", "amt": 185, "cur": "USD", "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees/fees-visa-services.html", "note": "Paid through the official US visa appointment website."},
+        {"id": "sevis", "label": "SEVIS I-901 fee", "amt": 350, "cur": "USD", "url": "https://www.fmjfee.com/", "note": "Paid only on fmjfee.com."}],
+     "extra": "A US law sets a new visa integrity fee, but it was not being collected when we checked. If you are asked for it, confirm on travel.state.gov first."},
+    {"id": "jp", "name": "Japan", "lines": [
+        {"id": "visa", "label": "Student visa (single entry)", "amt": 13890, "cur": "NPR", "url": "https://visa.vfsglobal.com/one-pager/Japan/Nepal/english/", "note": "About NPR 13,890 after the 2026 fee change. Published figures differ slightly, so confirm with VFS."},
+        {"id": "vfs", "label": "VFS service charge", "amt": 2430, "cur": "NPR", "url": "https://visa.vfsglobal.com/one-pager/Japan/Nepal/english/", "note": "Charged by VFS Global, the embassy's visa centre."}],
+     "extra": "The Certificate of Eligibility (COE) is applied for by your school in Japan. There is no official fee for it."},
+    {"id": "de", "name": "Germany", "lines": [
+        {"id": "visa", "label": "National (student) visa", "amt": 75, "cur": "EUR", "url": "https://kathmandu.diplo.de/np-en/service/01-VisaEinreise/-/2225320", "note": "Paid in Nepali rupees at the embassy. Free for holders of publicly funded scholarships such as DAAD."}],
+     "extra": "The blocked account is your own money, kept for your living costs. It is not a fee, and you open it with an approved provider yourself."},
+]
+COST_COMMON = [
+    {"id": "noc", "label": "No Objection Letter (NOC), Nepal", "amt": 2000, "cur": "NPR", "url": "https://noc.moest.gov.np/", "note": "Applied for online with the Ministry of Education, Science and Technology."},
+]
+COST_TESTS = {
+    "ielts": {"id": "test", "label": "IELTS test fee", "amt": 36000, "cur": "NPR", "url": "https://ielts.org/", "note": "About NPR 36,000 (computer test). Book directly with IDP or the British Council, the official IELTS partners."},
+    "pte": {"id": "test", "label": "PTE Academic test fee", "amt": 245, "cur": "USD", "url": "https://www.pearsonpte.com/", "note": "About USD 245. Book directly on pearsonpte.com."},
+}
+BAD_FEES = [
+    ("guarantee", "Visa guarantee fee", "No one can guarantee a visa. Only the embassy decides."),
+    ("schol", "Scholarship processing fee", "Real scholarships do not charge you to apply or to be selected."),
+    ("seat", "Seat confirmation or reservation fee paid to the consultancy", "Deposits go to the university's own account, named on your offer letter."),
+    ("tuition", "Tuition paid into the consultancy's account", "Pay tuition only to the university. Ask the university to confirm its bank details by email."),
+    ("interview", "Embassy interview or appointment arrangement fee", "Appointments are booked on the official visa website. Agents can't buy you a better slot."),
+    ("cash", "Cash payment with no receipt", "Always ask for a written, itemised receipt with the consultancy's registration details."),
+]
+
+def tool_cards(pre=""):
+    tools = [
+        ("check.html", "shield", "Is it real?", "Paste a scholarship message, offer or link. We check it against verified official sites and common scam signs.", "Check a message"),
+        ("quote.html", "coin", "Am I being overcharged?", "Compare what a consultancy is asking you to pay with the official visa, health and test fees.", "Check a quote"),
+        ("demand.html", "pin", "Student demand map", "See what students in each province want, and ask for the opportunities missing near you.", "Open the map"),
+        ("poster.html", "list", "Notice-board poster", "Make a printable poster of open opportunities for your college, with a QR code for each one.", "Make a poster"),
+    ]
+    return "".join(f"""<a class="tool-card" href="{pre}{h}">
+  <span class="tool-ic">{icon(ic)}</span>
+  <span class="tool-body"><strong>{t}</strong><span>{p}</span></span>
+  <span class="link-arrow">{c} {icon("arrow")}</span>
+</a>""" for h, ic, t, p, c in tools)
+
+def build_tools():
+    body = page_head("Free for every student", "Student tools",
+                     "Four free tools for problems students in Nepal run into all the time: fake offers, inflated consultancy bills, opportunities that never reach your city, and notices that never reach your college. No account needed.",
+                     [("index.html", "Home"), ("", "Student tools")]) + f"""
+<section class="section" style="padding-top:2rem"><div class="wrap">
+  <div class="tool-grid">{tool_cards()}</div>
+  <p class="tool-note">{icon("lock")}What you type into the checkers stays on your device. The demand map only shows totals, never names or messages.</p>
+</div></section>"""
+    return page("tools.html", "Student tools", "Free tools for students in Nepal: check if an offer is real, check a consultancy quote against official fees, ask for opportunities in your province, and print a notice-board poster for your college.",
+                body, "tools.html")
+
+def build_quote():
+    data = {"asof": COST_ASOF, "rates": NRB, "countries": COUNTRIES, "common": COST_COMMON, "tests": COST_TESTS,
+            "bad": [{"id": i, "label": l, "why": w} for i, l, w in BAD_FEES]}
+    js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    country_opts = "".join(f'<option value="{c["id"]}">{e(c["name"])}</option>' for c in COUNTRIES)
+    bad = "".join(f'<label class="chip-check qc-bad"><input type="checkbox" name="bad" value="{i}"><span>{e(l)}</span></label>' for i, l, _ in BAD_FEES)
+    body = page_head("Student tools", "Am I being overcharged?",
+                     "Going abroad through a consultancy? Enter what they are asking you to pay. We compare it with the official visa, health surcharge, NOC and test fees, line by line, and show you what is extra.",
+                     [("index.html", "Home"), ("tools.html", "Student tools"), ("", "Quote checker")]) + f"""
+<section class="section" style="padding-top:2rem"><div class="wrap qc-wrap">
+  <form class="form-card qc-form" id="qc-form" novalidate>
+    <div class="form-grid">
+      <div class="field"><label for="qc-country">Country</label><select class="input" id="qc-country">{country_opts}</select></div>
+      <div class="field" data-qc-years><label for="qc-years">Visa length (years)</label><select class="input" id="qc-years"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+      <div class="field"><label for="qc-test">English test</label><select class="input" id="qc-test"><option value="ielts">IELTS</option><option value="pte">PTE Academic</option><option value="">Not needed</option></select></div>
+    </div>
+    <h2 class="qc-h">What are they charging you? <small>(in Nepali rupees)</small></h2>
+    <p class="qc-hint">Fill in the lines the consultancy listed. Leave a line empty if it wasn't on their bill. If they gave you only one total, use the total box below.</p>
+    <div class="qc-table" id="qc-lines" role="table" aria-label="Official cost compared with your quote"></div>
+    <div class="form-grid qc-more">
+      <div class="field"><label for="qc-service">Their own service fee (NPR)</label><input class="input" id="qc-service" inputmode="numeric" placeholder="e.g. 50000"><small>A service fee can be fair. It should be written down, agreed before you start, and on a receipt.</small></div>
+      <div class="field"><label for="qc-total">Or: one package total they asked for, not counting tuition (NPR)</label><input class="input" id="qc-total" inputmode="numeric" placeholder="e.g. 250000"></div>
+    </div>
+    <fieldset class="field full qc-badset"><legend class="label">Did they ask for any of these?</legend><div class="chips">{bad}</div></fieldset>
+  </form>
+  <div class="qc-result" id="qc-result" aria-live="polite"></div>
+  <aside class="qc-aside">
+    <h2>Before you pay anyone</h2>
+    <ul class="checklist">
+      <li>{icon("check")}<span>Pay visa, health surcharge and SEVIS fees yourself, on the official sites linked here. It takes minutes.</span></li>
+      <li>{icon("check")}<span>Pay tuition and deposits only to the university's own bank account, named on your offer letter.</span></li>
+      <li>{icon("check")}<span>Ask for a written, itemised bill and a receipt for every payment.</span></li>
+      <li>{icon("check")}<span>Ask for the consultancy's licence from the Ministry of Education, Science and Technology.</span></li>
+    </ul>
+    <p class="qc-src">Official fees checked on {fdate(COST_ASOF)}. Rupee amounts use Nepal Rastra Bank selling rates from that week, so your bank's rate may differ by a few percent. Fees change, so always confirm on the official page before paying. This tool is a guide, not financial or legal advice.</p>
+  </aside>
+</div></section>
+<script>window.SWABUD_COSTS = {js};</script>"""
+    return page("quote.html", "Am I being overcharged? Consultancy quote checker", "Compare a study-abroad consultancy's bill with the official visa, health surcharge, NOC, IELTS and PTE fees for the UK, Australia, Canada, the US, Japan and Germany.",
+                body, "tools.html", scripts=("quote.js",))
+
+def province_supply():
+    out = {p: {"n": 0, "items": []} for p, _ in PROVINCES}
+    anywhere = 0
+    for o in sorted_opps():
+        if status_now(o) == "closed": continue
+        toks, _ = place(o)
+        if "anywhere" in toks: anywhere += 1
+        provs = [p for p, _ in PROVINCES if p in toks]
+        if "across" in toks: provs = [p for p, _ in PROVINCES]
+        for p in provs:
+            out[p]["n"] += 1
+            if len(out[p]["items"]) < 6:
+                out[p]["items"].append({"t": o["title"], "u": f"opportunities/{o['slug']}.html", "c": CAT[o["category"]][2], "k": "across" in toks})
+    return out, anywhere
+
+def build_demand():
+    geo = load("nepal-provinces.json")
+    supply, anywhere = province_supply()
+    names = dict(PROVINCES)
+    paths = "".join(f'<path class="dm-prov" d="{v["d"]}" data-prov="{k}" tabindex="0" role="button" aria-label="{names[k]} Province"/>' for k, v in geo["provinces"].items())
+    labels = "".join(f'<text class="dm-label" x="{v["cx"]}" y="{v["cy"]}" data-label="{k}"><tspan class="dm-name" x="{v["cx"]}">{names[k]}</tspan><tspan class="dm-num" x="{v["cx"]}" dy="34" data-num="{k}"></tspan></text>' for k, v in geo["provinces"].items())
+    data = {"provinces": [{"id": k, "name": n} for k, n in PROVINCES], "cats": [{"id": c[0], "name": c[2]} for c in CATS], "supply": supply, "anywhere": anywhere}
+    js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    prov_opts = "".join(f'<option value="{k}">{n}</option>' for k, n in PROVINCES)
+    cat_opts = "".join(f'<option value="{c[0]}">{e(c[2])}</option>' for c in CATS)
+    body = page_head("Student tools", "What students in Nepal want",
+                     "Most opportunities are announced in Kathmandu and never reach the rest of the country. Tell us what you want near you. Every request is added to this map, and we take it to organizers, companies and colleges so they know where students are waiting.",
+                     [("index.html", "Home"), ("tools.html", "Student tools"), ("", "Demand map")]) + f"""
+<section class="section" style="padding-top:2rem"><div class="wrap dm-wrap">
+  <div class="dm-mapcard">
+    <div class="dm-toolbar">
+      <div class="seg" role="group" aria-label="Show on the map">
+        <button type="button" class="seg-btn" data-dm-view="demand" aria-pressed="true">What students want</button>
+        <button type="button" class="seg-btn" data-dm-view="supply" aria-pressed="false">What's on offer</button>
+      </div>
+      <span class="dm-total" id="dm-total"></span>
+    </div>
+    <svg class="dm-map" id="dm-map" viewBox="0 0 {geo['w']} {geo['h']}" aria-label="Map of Nepal's seven provinces">{paths}{labels}</svg>
+    <div class="dm-legend" id="dm-legend"></div>
+    <div class="dm-panel" id="dm-panel" aria-live="polite"></div>
+  </div>
+  <div class="dm-side">
+    <form class="form-card dm-form" id="dm-form" novalidate>
+      <h2>Ask for an opportunity near you</h2>
+      <p class="dm-lead">Takes 20 seconds. No account needed.</p>
+      {honeypot()}
+      <div class="form-grid">
+        <div class="field"><label for="dm-prov">Your province</label><select class="input" id="dm-prov" name="province" required><option value="">Choose...</option>{prov_opts}</select></div>
+        <div class="field"><label for="dm-cat">I want</label><select class="input" id="dm-cat" name="category" required><option value="">Choose...</option>{cat_opts}</select></div>
+        <div class="field"><label for="dm-level">I'm studying</label><select class="input" id="dm-level" name="level"><option value="">Rather not say</option><option value="school">School (up to grade 10)</option><option value="plus2">+2 or A levels</option><option value="bachelor">Bachelor's</option><option value="graduate">Master's or graduated</option></select></div>
+        <div class="field dm-checks">
+          <label class="check"><input type="checkbox" name="paid_only" value="1"><span>Paid only</span></label>
+          <label class="check"><input type="checkbox" name="online_ok" value="1" checked><span>Online is fine too</span></label>
+        </div>
+        <div class="field full"><label for="dm-wants">In a few words (optional)</label><input class="input" id="dm-wants" name="wants" maxlength="160" placeholder="e.g. A web development internship in Butwal"><small>Only the SWABUD team sees this.</small></div>
+        <div class="field full"><label for="dm-email">Email me when something matches (optional)</label><input class="input" id="dm-email" name="email" type="email" maxlength="200" autocomplete="email" placeholder="you@example.com"><small>Used only for this. We never show it on the map.</small></div>
+      </div>
+      <p class="error" data-dm-error role="alert" hidden></p>
+      <button class="btn btn-lime" type="submit">{icon("send")}Add my request</button>
+      <p class="dm-done" data-dm-done hidden></p>
+    </form>
+    <div class="dm-top" id="dm-top"></div>
+    <p class="dm-org">{icon("handshake")}<span>Running an event, internship or programme? See where students are waiting, then <a href="organizers.html">list it on SWABUD for free</a>.</span></p>
+  </div>
+</div></section>
+<p class="wrap dm-credit">Province boundaries simplified from <a href="https://github.com/mesaugat/geoJSON-Nepal" target="_blank" rel="noopener noreferrer">geoJSON-Nepal</a> by Saugat Acharya (MIT licence).</p>
+<script>window.SWABUD_DEMAND = {js};</script>"""
+    return page("demand.html", "Student demand map: what students in Nepal want", "A live map of the opportunities students in each province of Nepal are asking for. Add your request and see what's on offer near you.",
+                body, "tools.html", scripts=("demand.js",))
+
+def build_poster():
+    items = []
+    for o in sorted_opps():
+        st = status_now(o)
+        if st not in ("open", "closing", "rolling", "upcoming", "live"): continue
+        kd, verb = key_date(o)
+        toks, label = place(o)
+        items.append({"s": o["slug"], "t": o["title"], "o": o["organizer"], "c": o["category"], "cl": CAT[o["category"]][2],
+                      "d": kd, "v": verb, "st": st, "p": sorted(toks), "pl": label or REGIONS[o["region"]], "f": o["free"]})
+    data = {"site": SITE["url"], "built": BUILD_DATE.isoformat(), "items": items, "cats": [{"id": c[0], "name": c[2]} for c in CATS]}
+    js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    prov_opts = "".join(f'<option value="{k}">{n}</option>' for k, n in PROVINCES)
+    cat_chips = "".join(f'<label class="chip-check"><input type="checkbox" name="cats" value="{c[0]}"><span>{e(c[2])}</span></label>' for c in CATS)
+    body = page_head("Student tools", "Put SWABUD on your college notice board",
+                     "Make a one-page poster of opportunities students at your college can apply for now, with deadlines in A.D. and B.S. and a QR code for each. Print it, pin it up, and see how many students your poster reaches.",
+                     [("index.html", "Home"), ("tools.html", "Student tools"), ("", "Notice-board poster")]) + f"""
+<section class="section pm-section" style="padding-top:2rem"><div class="wrap pm-wrap">
+  <form class="form-card pm-form" id="pm-form" novalidate>
+    <div class="field"><label for="pm-campus">College or campus name</label><input class="input" id="pm-campus" maxlength="60" placeholder="e.g. Mahendra Multiple Campus, Nepalgunj"></div>
+    <div class="field"><label for="pm-prov">Province</label><select class="input" id="pm-prov"><option value="">Anywhere in Nepal</option>{prov_opts}</select></div>
+    <fieldset class="field"><legend class="label">Focus on (optional)</legend><div class="chips">{cat_chips}</div></fieldset>
+    <div class="field"><label for="pm-n">How many opportunities</label><select class="input" id="pm-n"><option>6</option><option selected>8</option><option>10</option></select></div>
+    <div class="pm-actions">
+      <button class="btn btn-lime" type="button" id="pm-print">{icon("download")}Print or save as PDF</button>
+    </div>
+    <p class="pm-hint">Pick A4 in the print window. In "Save as PDF" you can share the file in your class group too. Each poster has its own tracking tag, so we can count scans from your college (no personal data).</p>
+  </form>
+  <div class="pm-stage"><div class="pm-sheet" id="pm-sheet" aria-label="Poster preview"></div></div>
+</div></section>
+<section class="section section-alt pm-board-sec"><div class="wrap">
+  <div class="section-head"><div><p class="eyebrow">Last 30 days</p><h2>Most scanned college posters</h2><p>Every poster counts the scans of its QR codes. Put one up and get your college on the board.</p></div></div>
+  <ol class="pm-board" id="pm-board"></ol>
+</div></section>
+<script>window.SWABUD_POSTER = {js};</script>"""
+    return page("poster.html", "Notice-board poster maker for your college", "Make a free printable A4 poster of verified opportunities for your college notice board, with QR codes and deadlines in A.D. and B.S.",
+                body, "tools.html", page_id="poster", scripts=("vendor/qrcode.js", "poster.js"))
 
 TICK_LABEL = {"Closes": "Applications close in", "Opens": "Applications open in", "Starts": "Starts in", "Ends": "Happening now · ends in"}
 
@@ -2005,7 +2229,7 @@ def build_admin_data():
         json.dump({"built": NOW.isoformat(timespec="seconds"), "levels": sorted({o["level"] for o in OPPS}), "listings": OPPS}, f, ensure_ascii=False, separators=(",", ":"))
 
 if __name__ == "__main__":
-    paths = [build_home(), build_directory(), build_check(), build_ended(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
+    paths = [build_home(), build_directory(), build_tools(), build_check(), build_quote(), build_demand(), build_poster(), build_ended(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
              build_submit(), build_organizers(), build_join(), build_about(), build_contact(),
              build_login(), build_signup(), build_forgot(), build_profile()]
     paths += build_legal()

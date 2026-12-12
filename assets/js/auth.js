@@ -388,16 +388,67 @@
       .catch(function () { toast("Saved here, but we couldn't reach your account. We'll sync next time."); });
   });
 
+  /* ---------- anonymous tools (demand map, poster scans): plain REST calls, no sign-in and no SDK download ----------
+     Supabase: supabase/demand.sql. Preview mode: kept in this browser. Rejects with code "no_table" until the SQL has been run. */
+  function PublicApi() {
+    if (MODE === "demo") {
+      var K = { demand_requests: "swabud-demo-demand", poster_scans: "swabud-demo-scans" };
+      var rows = function (t) { try { return JSON.parse(lsGet(K[t])) || []; } catch (e) { return []; } };
+      var tally = function (list, keys) {
+        var m = {}; list.forEach(function (r) { var k = keys.map(function (x) { return r[x]; }).join("|"); m[k] = (m[k] || 0) + 1; });
+        return Object.keys(m).map(function (k) { var o = { n: m[k] }, v = k.split("|"); keys.forEach(function (x, i) { o[x] = x === "paid_only" ? v[i] === "true" : v[i]; }); return o; });
+      };
+      return {
+        mode: "demo",
+        insert: function (t, row) { var all = rows(t); all.push(Object.assign({ created_at: new Date().toISOString() }, row)); lsSet(K[t], JSON.stringify(all.slice(-500))); return Promise.resolve(true); },
+        rpc: function (fn) {
+          if (fn === "demand_summary") return Promise.resolve(tally(rows("demand_requests"), ["province", "category", "paid_only"]));
+          if (fn === "poster_leaderboard") return Promise.resolve(tally(rows("poster_scans"), ["src"]).sort(function (a, b) { return b.n - a.n; }).slice(0, 20));
+          return Promise.resolve([]);
+        }
+      };
+    }
+    if (MODE !== "supabase") return null;
+    var api = CFG.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/";
+    function call(path, body) {
+      var h = { apikey: SB_KEY, "Content-Type": "application/json" };
+      if (path.indexOf("rpc/") !== 0) h.Prefer = "return=minimal";
+      return fetch(api + path, { method: "POST", headers: h, body: JSON.stringify(body || {}) })
+        .then(function (r) {
+          if (r.ok) return r.status === 204 ? true : r.text().then(function (t) { return t ? JSON.parse(t) : true; });
+          return r.text().then(function (t) {
+            var e = fail(r.status === 429 ? "Too many requests. Try again in a minute." : "We couldn't save that. Try again in a moment.");
+            if (r.status === 404 || /PGRST202|PGRST205|42P01|42883|schema cache/i.test(t)) e.code = "no_table";
+            throw e;
+          });
+        }, function () { throw fail("You seem to be offline. Try again when you're connected."); });
+    }
+    return { mode: "supabase", insert: function (t, row) { return call(t, row); }, rpc: function (fn) { return call("rpc/" + fn, {}); } };
+  }
+
   /* ---------- public API for profile.js ---------- */
   var readyResolve;
   SW.auth = {
     mode: MODE, user: null, base: BASE,
     ready: new Promise(function (r) { readyResolve = r; }),
     backend: backend,
+    pub: PublicApi(),
     paint: paint,
     setUser: function (u) { SW.auth.user = u; paint(u); },
     signOut: signOut
   };
+
+  /* ---------- notice-board posters: a visit through a poster QR (?src=<campus>) is counted once per tab, then the tag is removed from the address ---------- */
+  (function () {
+    var m = location.search.match(/[?&]src=([a-z0-9-]{2,60})(?:&|$)/);
+    if (!m) return;
+    var src = m[1], key = "swabud-scan-" + src;
+    if (SW.auth.pub && !ssGet(key)) { ssSet(key, "1"); SW.auth.pub.insert("poster_scans", { src: src, path: location.pathname.slice(-160) }).catch(function () { /* counting is best effort */ }); }
+    try {
+      var q = location.search.replace(/([?&])src=[^&]*(&|$)/, function (_, a, b) { return b ? a : ""; }).replace(/^&/, "?");
+      history.replaceState(null, "", location.pathname + (q === "?" ? "" : q) + location.hash);
+    } catch (e) { /* ignore */ }
+  })();
 
   function goNext(flash) {
     var next = ssTake("swabud-next") || "profile.html";
