@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:national-student-hackathon-2027-event@swabud.tech
+DTSTAMP:20261212T000000Z
+DTSTART;VALUE=DATE:20270122
+DTEND;VALUE=DATE:20270125
+SUMMARY:National Student Hackathon 2027 (HISSAN)
+DESCRIPTION:A national student hackathon on AI for climate change\, organized by the Higher Secondary Schools' Association Nepal (HISSAN) for its 30th anniversary. Details: https://swabud.tech/opportunities/national-student-hackathon-2027.html
+URL:https://swabud.tech/opportunities/national-student-hackathon-2027.html
+END:VEVENT
+END:VCALENDAR

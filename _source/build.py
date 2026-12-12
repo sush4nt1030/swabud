@@ -459,17 +459,59 @@ def lock_card(title, text, perks, nxt, pre="", cls=""):
 # ---------------------------------------------------------------- where in Nepal, and is it paid
 PROVINCES = [("koshi", "Koshi"), ("madhesh", "Madhesh"), ("bagmati", "Bagmati"), ("gandaki", "Gandaki"),
              ("lumbini", "Lumbini"), ("karnali", "Karnali"), ("sudurpashchim", "Sudurpashchim")]
-PLACE_WORDS = [  # (province, words); the valley counts as Bagmati too
-    ("valley", "kathmandu lalitpur bhaktapur patan pulchowk kirtipur budhanilkantha suryabinayak changunarayan baneshwor"),
-    ("bagmati", "chitwan bharatpur hetauda makwanpur dhulikhel kavre banepa nuwakot sindhupalchok"),
-    ("koshi", "biratnagar dharan itahari jhapa morang sunsari ilam damak birtamod"),
-    ("madhesh", "janakpur birgunj dhanusha parsa rajbiraj siraha saptari lahan kalaiya"),
-    ("gandaki", "pokhara kaski gorkha lamjung syangja tanahun damauli baglung"),
-    ("lumbini", "butwal bhairahawa rupandehi nepalgunj banke dang ghorahi tulsipur palpa tansen kapilvastu"),
-    ("karnali", "surkhet birendranagar jumla"),
-    ("sudurpashchim", "dhangadhi kailali mahendranagar kanchanpur dadeldhura"),
+# Cities shown on the map. (id, name, province, latitude, longitude, words that place a listing there: the city, its old names, its district)
+CITIES = [
+    ("kathmandu", "Kathmandu", "bagmati", 27.7172, 85.3240, "kathmandu baneshwor budhanilkantha bagbazar"),
+    ("lalitpur", "Lalitpur", "bagmati", 27.6644, 85.3188, "lalitpur patan pulchowk kirtipur"),
+    ("bhaktapur", "Bhaktapur", "bagmati", 27.6710, 85.4298, "bhaktapur changunarayan suryabinayak"),
+    ("bharatpur", "Bharatpur (Chitwan)", "bagmati", 27.6833, 84.4333, "chitwan bharatpur"),
+    ("hetauda", "Hetauda", "bagmati", 27.4284, 85.0322, "hetauda makwanpur"),
+    ("dhulikhel", "Dhulikhel", "bagmati", 27.6253, 85.5561, "dhulikhel kavre banepa"),
+    ("biratnagar", "Biratnagar", "koshi", 26.4525, 87.2718, "biratnagar morang"),
+    ("itahari", "Itahari", "koshi", 26.6646, 87.2718, "itahari sunsari"),
+    ("dharan", "Dharan", "koshi", 26.8065, 87.2846, "dharan"),
+    ("damak", "Damak (Jhapa)", "koshi", 26.6600, 87.7000, "damak jhapa birtamod"),
+    ("ilam", "Ilam", "koshi", 26.9094, 87.9282, "ilam"),
+    ("janakpur", "Janakpur", "madhesh", 26.7288, 85.9263, "janakpur dhanusha"),
+    ("birgunj", "Birgunj", "madhesh", 27.0104, 84.8770, "birgunj parsa"),
+    ("rajbiraj", "Rajbiraj", "madhesh", 26.5397, 86.7500, "rajbiraj saptari"),
+    ("lahan", "Lahan", "madhesh", 26.7200, 86.4800, "lahan siraha"),
+    ("kalaiya", "Kalaiya", "madhesh", 27.0333, 85.0000, "kalaiya bara"),
+    ("pokhara", "Pokhara", "gandaki", 28.2096, 83.9856, "pokhara kaski"),
+    ("gorkha", "Gorkha", "gandaki", 28.0000, 84.6333, "gorkha"),
+    ("damauli", "Damauli", "gandaki", 27.9667, 84.2667, "damauli tanahun"),
+    ("baglung", "Baglung", "gandaki", 28.2667, 83.6000, "baglung"),
+    ("butwal", "Butwal", "lumbini", 27.7006, 83.4483, "butwal rupandehi"),
+    ("bhairahawa", "Bhairahawa", "lumbini", 27.5000, 83.4500, "bhairahawa siddharthanagar"),
+    ("nepalgunj", "Nepalgunj", "lumbini", 28.0500, 81.6167, "nepalgunj banke"),
+    ("ghorahi", "Ghorahi (Dang)", "lumbini", 28.0333, 82.4833, "ghorahi dang"),
+    ("tulsipur", "Tulsipur", "lumbini", 28.1300, 82.3000, "tulsipur"),
+    ("tansen", "Tansen", "lumbini", 27.8667, 83.5500, "tansen palpa"),
+    ("kapilvastu", "Kapilvastu", "lumbini", 27.5667, 83.0500, "kapilvastu taulihawa"),
+    ("birendranagar", "Birendranagar (Surkhet)", "karnali", 28.6019, 81.6339, "birendranagar surkhet"),
+    ("jumla", "Jumla", "karnali", 29.2747, 82.1838, "jumla"),
+    ("dhangadhi", "Dhangadhi", "sudurpashchim", 28.6833, 80.6000, "dhangadhi kailali"),
+    ("mahendranagar", "Mahendranagar", "sudurpashchim", 28.9640, 80.1830, "mahendranagar kanchanpur bhimdatta"),
+    ("dadeldhura", "Dadeldhura", "sudurpashchim", 29.3000, 80.5833, "dadeldhura"),
 ]
-ACROSS_WORDS = ("across nepal", "anywhere in nepal", "your college", "your campus", "district chapters")
+VALLEY = {"kathmandu", "lalitpur", "bhaktapur"}
+ACROSS_WORDS = ("across nepal", "anywhere in nepal", "your college", "your campus", "district chapters", "one scheme per province")
+NP_GEO = {"k": 0.880477353509162, "minx": 70.48977061966323, "miny": -30.447276505923647, "s": 139.4738908364122}  # same projection as _source/data/nepal-provinces.json
+
+def city_xy(lat, lon):
+    g = NP_GEO
+    return round((lon * g["k"] - g["minx"]) * g["s"], 1), round((-lat - g["miny"]) * g["s"], 1)
+
+def cities_of(o):
+    """Cities named in a listing's location, in the order they appear."""
+    import re
+    loc = o["location"].lower()
+    words = set(re.findall(r"[a-z]+", loc))
+    found = []
+    for c in CITIES:
+        pos = [loc.find(w) for w in c[5].split() if w in words]
+        if pos: found.append((min(pos), c))
+    return [c for _, c in sorted(found)]
 
 def place(o):
     """Tokens for the "Where can I join from?" filter, and a short label for the card.
@@ -480,11 +522,15 @@ def place(o):
     if o["region"] != "nepal": return toks, label
     if any(w in loc for w in ACROSS_WORDS):
         return toks | {"anywhere", "across", "outside"}, "Across Nepal"
-    for prov, words in PLACE_WORDS:
-        if any(w in loc for w in words.split()):
-            if prov == "valley": return toks | {"valley", "bagmati"}, "Kathmandu valley"
-            return toks | {prov, "outside"}, dict(PROVINCES)[prov] + " Province"
-    return toks, label
+    cs = cities_of(o)
+    if not cs: return toks, label
+    provs = {c[2] for c in cs}
+    toks |= provs
+    if any(c[0] in VALLEY for c in cs): toks.add("valley")
+    if any(c[0] not in VALLEY for c in cs): toks.add("outside")
+    if len(cs) > 1 and len(provs) > 1: return toks, f"{len(cs)} cities"
+    if all(c[0] in VALLEY for c in cs): return toks, "Kathmandu valley"
+    return toks, dict(PROVINCES)[cs[0][2]] + " Province"
 
 def pay(o):
     """'Paid' or 'Unpaid' for internships and fellowships, only when the listing says so."""
@@ -625,24 +671,30 @@ def build_home():
   <a class="strip-cta" href="organizers.html#partner-form">{icon("plus")}Your community here</a>
 </div></section>
 
-<section class="section tools-home"><div class="wrap">
+<section class="section home-map" id="map" style="scroll-margin-top:80px"><div class="wrap">
+  <div class="section-head"><div><p class="eyebrow">Across Nepal</p><h2>What's happening near you?</h2><p>Every verified opportunity on SWABUD, by province and city. Tap your province to see what's open there, or tell us what's missing.</p></div>
+  <a class="link-arrow" href="demand.html">Open the full map {icon("arrow")}</a></div>
+  {nepal_map(compact=True)}
+</div></section>
+
+<section class="section section-alt tools-home"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">New · free student tools</p><h2>Problems every student in Nepal knows. Tools that fix them.</h2><p>Check if an offer is a scam, check a consultancy's bill against official fees, ask for opportunities in your province, and put SWABUD on your college notice board.</p></div>
   <a class="link-arrow" href="tools.html">All student tools {icon("arrow")}</a></div>
   <div class="tool-grid">{tool_cards()}</div>
 </div></section>
 
-<section class="section section-alt"><div class="wrap">
+<section class="section"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Start from your goal</p><h2>What do you want to do next?</h2><p>Pick a goal and we'll point you to the opportunities and guides that lead there.</p></div></div>
   <div class="goal-grid">{goal_html}</div>
 </div></section>
 
-<section class="section"><div class="wrap">
+<section class="section section-alt"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">On the board now</p><h2>Verified and worth your time</h2><p>Each card shows who it's for, when it happens and what it costs. Tap the bookmark to save it for later.</p></div>
   <a class="link-arrow" href="opportunities.html">All {n['total']} opportunities {icon("arrow")}</a></div>
   <div class="card-grid">{cards}</div>
 </div></section>
 
-<section class="section section-alt" id="membership" style="scroll-margin-top:80px"><div class="wrap">
+<section class="section" id="membership" style="scroll-margin-top:80px"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Free account</p><h2>Browse as a visitor. Unlock everything as a member.</h2><p>A SWABUD account is free for every student. Sign up with Google or email in under a minute, and the whole platform opens up.</p></div></div>
   <div class="plans">
     <div class="plan">
@@ -664,13 +716,13 @@ def build_home():
   </div>
 </div></section>
 
-<section class="section"><div class="wrap">
+<section class="section section-alt"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Browse</p><h2>Eight kinds of opportunity</h2><p>From your first CTF to a fully funded master's degree.</p></div>
   <a class="link-arrow" href="opportunities.html">Open the directory {icon("arrow")}</a></div>
   <div class="cat-grid">{tiles}</div>
 </div></section>
 
-<section class="section section-alt" id="alerts" style="scroll-margin-top:80px"><div class="wrap split">
+<section class="section" id="alerts" style="scroll-margin-top:80px"><div class="wrap split">
   <div>
     <p class="eyebrow">Get alerts</p>
     <h2 style="margin-top:.6rem">New opportunities, straight to your inbox</h2>
@@ -692,7 +744,7 @@ def build_home():
   </form>
 </div></section>
 
-<section class="section" id="partners" style="scroll-margin-top:80px"><div class="wrap">
+<section class="section section-alt" id="partners" style="scroll-margin-top:80px"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Partners</p><h2>Built with student communities</h2><p>SWABUD works with communities that share our goal: every student in Nepal should hear about real opportunities in time.</p></div>
   <a class="link-arrow" href="organizers.html#partner-form">Partner with SWABUD {icon("arrow")}</a></div>
   <div class="partner-grid">{partner_cards()}</div>
@@ -704,7 +756,7 @@ def build_home():
     site = {"@context": "https://schema.org", "@type": "WebSite", "name": "SWABUD", "url": SITE["url"]}
     return page("index.html", "SWABUD: Verified tech opportunities for students in Nepal",
                 "Find verified hackathons, CTFs, fellowships, scholarships, tech events, free courses and volunteering for students in Nepal, checked against official sources.",
-                body, "", "", [org, site])
+                body, "", "", [org, site], scripts=("demand.js",))
 
 def featured_opps(n=6):
     """Home page picks: open listings with a date coming up first, one per category where possible, never closed ones."""
@@ -893,7 +945,7 @@ def tool_cards(pre=""):
     tools = [
         ("check.html", "shield", "Is it real?", "Paste a scholarship message, offer or link. We check it against verified official sites and common scam signs.", "Check a message"),
         ("quote.html", "coin", "Am I being overcharged?", "Compare what a consultancy is asking you to pay with the official visa, health and test fees.", "Check a quote"),
-        ("demand.html", "pin", "Student demand map", "See what students in each province want, and ask for the opportunities missing near you.", "Open the map"),
+        ("demand.html", "pin", "Nepal opportunity map", "See what's happening in every province and city, and ask for the opportunities missing near you.", "Open the map"),
         ("poster.html", "list", "Notice-board poster", "Make a printable poster of open opportunities for your college, with a QR code for each one.", "Make a poster"),
     ]
     return "".join(f"""<a class="tool-card" href="{pre}{h}">
@@ -954,50 +1006,80 @@ def build_quote():
     return page("quote.html", "Am I being overcharged? Consultancy quote checker", "Compare a study-abroad consultancy's bill with the official visa, health surcharge, NOC, IELTS and PTE fees for the UK, Australia, Canada, the US, Japan and Germany.",
                 body, "tools.html", scripts=("quote.js",))
 
-def province_supply():
-    out = {p: {"n": 0, "items": []} for p, _ in PROVINCES}
-    anywhere = 0
+# Province label positions on the map (moved off the city dots where needed)
+PROV_LABEL = {"bagmati": (740, 345), "koshi": (880, 395), "madhesh": (735, 515), "gandaki": (470, 262), "lumbini": (300, 400), "karnali": (275, 150), "sudurpashchim": (112, 160)}
+LABEL_LEFT = {"biratnagar", "itahari", "dharan", "damak", "ilam", "bharatpur", "hetauda", "birgunj", "kalaiya"}
+
+def map_model():
+    """Everything the Nepal map needs: open listings by city and province, built from the listings' locations."""
+    names = dict(PROVINCES)
+    city = {}
+    for c in CITIES:
+        cid = "valley" if c[0] in VALLEY else c[0]
+        if cid in city: continue
+        x, y = city_xy(*( (27.7000, 85.3300) if cid == "valley" else (c[3], c[4]) ))
+        city[cid] = {"id": cid, "name": "Kathmandu valley" if cid == "valley" else c[1], "prov": c[2], "x": x, "y": y, "side": "b" if cid == "bharatpur" else ("l" if cid in LABEL_LEFT else "r"), "items": []}
+    prov = {p: {"n": 0, "local": 0} for p in names}
+    across, online = [], 0
+    def item(o):
+        return {"t": o["title"], "u": f"opportunities/{o['slug']}.html", "c": CAT[o["category"]][2], "w": short_when(o), "s": status_now(o)}
     for o in sorted_opps():
         if status_now(o) == "closed": continue
         toks, _ = place(o)
-        if "anywhere" in toks: anywhere += 1
-        provs = [p for p, _ in PROVINCES if p in toks]
-        if "across" in toks: provs = [p for p, _ in PROVINCES]
-        for p in provs:
-            out[p]["n"] += 1
-            if len(out[p]["items"]) < 6:
-                out[p]["items"].append({"t": o["title"], "u": f"opportunities/{o['slug']}.html", "c": CAT[o["category"]][2], "k": "across" in toks})
-    return out, anywhere
+        if "anywhere" in toks and o["region"] != "nepal": online += 1
+        if o["region"] != "nepal": continue
+        if "across" in toks:
+            across.append(item(o)); continue
+        cs = cities_of(o)
+        seen = set()
+        for c in cs:
+            cid = "valley" if c[0] in VALLEY else c[0]
+            if cid in seen: continue
+            seen.add(cid); city[cid]["items"].append(item(o))
+        for p in {c[2] for c in cs}:
+            prov[p]["local"] += 1
+        if not cs and "anywhere" in toks: online += 1
+    for p in prov: prov[p]["n"] = prov[p]["local"] + len(across)
+    return {"provinces": [{"id": k, "name": n, "lx": PROV_LABEL[k][0], "ly": PROV_LABEL[k][1]} for k, n in PROVINCES],
+            "cats": [{"id": c[0], "name": c[2]} for c in CATS], "prov": prov, "cities": list(city.values()), "across": across, "online": online,
+            "checked": BUILD_DATE.isoformat()}
 
-def build_demand():
+def nepal_map(compact=False):
+    """The map card, used on the home page (compact) and on demand.html. Drawn by assets/js/demand.js."""
     geo = load("nepal-provinces.json")
-    supply, anywhere = province_supply()
     names = dict(PROVINCES)
-    paths = "".join(f'<path class="dm-prov" d="{v["d"]}" data-prov="{k}" tabindex="0" role="button" aria-label="{names[k]} Province"/>' for k, v in geo["provinces"].items())
-    labels = "".join(f'<text class="dm-label" x="{v["cx"]}" y="{v["cy"]}" data-label="{k}"><tspan class="dm-name" x="{v["cx"]}">{names[k]}</tspan><tspan class="dm-num" x="{v["cx"]}" dy="34" data-num="{k}"></tspan></text>' for k, v in geo["provinces"].items())
-    data = {"provinces": [{"id": k, "name": n} for k, n in PROVINCES], "cats": [{"id": c[0], "name": c[2]} for c in CATS], "supply": supply, "anywhere": anywhere}
-    js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    prov_opts = "".join(f'<option value="{k}">{n}</option>' for k, n in PROVINCES)
-    cat_opts = "".join(f'<option value="{c[0]}">{e(c[2])}</option>' for c in CATS)
-    body = page_head("Student tools", "What students in Nepal want",
-                     "Most opportunities are announced in Kathmandu and never reach the rest of the country. Tell us what you want near you. Every request is added to this map, and we take it to organizers, companies and colleges so they know where students are waiting.",
-                     [("index.html", "Home"), ("tools.html", "Student tools"), ("", "Demand map")]) + f"""
-<section class="section" style="padding-top:2rem"><div class="wrap dm-wrap">
-  <div class="dm-mapcard">
+    paths = "".join(f'<path class="dm-prov" d="{v["d"]}" data-prov="{k}"/>' for k, v in geo["provinces"].items())
+    labels = "".join(f'<text class="dm-plabel" x="{PROV_LABEL[k][0]}" y="{PROV_LABEL[k][1]}">{names[k].upper()}</text>' for k in geo["provinces"])
+    chips = "".join(f'<button type="button" class="dm-chip" data-pick="{k}"><span>{n}</span><b data-pcount="{k}"></b></button>' for k, n in PROVINCES)
+    js = json.dumps(map_model(), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f"""<div class="dm-mapcard{' dm-compact' if compact else ''}" id="dm-card">
     <div class="dm-toolbar">
       <div class="seg" role="group" aria-label="Show on the map">
-        <button type="button" class="seg-btn" data-dm-view="demand" aria-pressed="true">What students want</button>
-        <button type="button" class="seg-btn" data-dm-view="supply" aria-pressed="false">What's on offer</button>
+        <button type="button" class="seg-btn" data-dm-view="supply" aria-pressed="true">What's happening</button>
+        <button type="button" class="seg-btn" data-dm-view="demand" aria-pressed="false">What students want</button>
       </div>
       <span class="dm-total" id="dm-total"></span>
     </div>
-    <svg class="dm-map" id="dm-map" viewBox="0 0 {geo['w']} {geo['h']}" aria-label="Map of Nepal's seven provinces">{paths}{labels}</svg>
+    <div class="dm-mapwrap">
+      <svg class="dm-map" id="dm-map" viewBox="-10 -10 {geo['w'] + 20} {geo['h'] + 30}" role="group" aria-label="Map of Nepal by province and city">{paths}{labels}<g id="dm-dots"></g></svg>
+    </div>
+    <div class="dm-chips" role="group" aria-label="Provinces">{chips}</div>
     <div class="dm-legend" id="dm-legend"></div>
     <div class="dm-panel" id="dm-panel" aria-live="polite"></div>
   </div>
+<script>window.SWABUD_DEMAND = {js};</script>"""
+
+def build_demand():
+    prov_opts = "".join(f'<option value="{k}">{n}</option>' for k, n in PROVINCES)
+    cat_opts = "".join(f'<option value="{c[0]}">{e(c[2])}</option>' for c in CATS)
+    body = page_head("Student tools", "What's happening across Nepal",
+                     "Every verified opportunity on SWABUD, city by city and province by province, and what students in each province are asking for. Most opportunities are announced in Kathmandu and never reach the rest of the country. Tell us what you want near you, and we take it to organizers, companies and colleges.",
+                     [("index.html", "Home"), ("tools.html", "Student tools"), ("", "Nepal map")]) + f"""
+<section class="section" style="padding-top:2rem"><div class="wrap dm-wrap">
+  {nepal_map()}
   <div class="dm-side">
     <form class="form-card dm-form" id="dm-form" novalidate>
-      <h2>Ask for an opportunity near you</h2>
+      <h2 id="ask">Ask for an opportunity near you</h2>
       <p class="dm-lead">Takes 20 seconds. No account needed.</p>
       {honeypot()}
       <div class="form-grid">
@@ -1016,12 +1098,11 @@ def build_demand():
       <p class="dm-done" data-dm-done hidden></p>
     </form>
     <div class="dm-top" id="dm-top"></div>
-    <p class="dm-org">{icon("handshake")}<span>Running an event, internship or programme? See where students are waiting, then <a href="organizers.html">list it on SWABUD for free</a>.</span></p>
+    <p class="dm-org">{icon("handshake")}<span>Running an event, internship or programme outside Kathmandu? See where students are waiting, then <a href="organizers.html">list it on SWABUD for free</a>.</span></p>
   </div>
 </div></section>
-<p class="wrap dm-credit">Province boundaries simplified from <a href="https://github.com/mesaugat/geoJSON-Nepal" target="_blank" rel="noopener noreferrer">geoJSON-Nepal</a> by Saugat Acharya (MIT licence).</p>
-<script>window.SWABUD_DEMAND = {js};</script>"""
-    return page("demand.html", "Student demand map: what students in Nepal want", "A live map of the opportunities students in each province of Nepal are asking for. Add your request and see what's on offer near you.",
+<p class="wrap dm-credit">Province boundaries simplified from <a href="https://github.com/mesaugat/geoJSON-Nepal" target="_blank" rel="noopener noreferrer">geoJSON-Nepal</a> by Saugat Acharya (MIT licence). City dots show verified listings with a venue in that city; listings open across Nepal count in every province.</p>"""
+    return page("demand.html", "Nepal opportunity map: what's happening in every province", "A map of verified opportunities for students in every province and city of Nepal, and what students in each province are asking for.",
                 body, "tools.html", scripts=("demand.js",))
 
 def build_poster():

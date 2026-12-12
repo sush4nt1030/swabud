@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:aws-scd-pokhara-2026-event@swabud.tech
+DTSTAMP:20261212T000000Z
+DTSTART;VALUE=DATE:20261226
+DTEND;VALUE=DATE:20261227
+SUMMARY:AWS Student Community Day Pokhara 2026
+DESCRIPTION:A free one-day cloud and AI event for students in Pokhara\, run by student AWS builders\, with talks and workshops. Beginners are welcome. Details: https://swabud.tech/opportunities/aws-scd-pokhara-2026.html
+URL:https://swabud.tech/opportunities/aws-scd-pokhara-2026.html
+END:VEVENT
+END:VCALENDAR

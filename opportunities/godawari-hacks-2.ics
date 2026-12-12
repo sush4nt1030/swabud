@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:godawari-hacks-2-event@swabud.tech
+DTSTAMP:20261212T000000Z
+DTSTART;VALUE=DATE:20261226
+DTEND;VALUE=DATE:20261228
+SUMMARY:Godawari Hacks 2.0
+DESCRIPTION:A 24-hour high school hackathon at Sushma Godawari College in Itahari\, billed as the biggest high school hackathon in Koshi Province. Details: https://swabud.tech/opportunities/godawari-hacks-2.html
+URL:https://swabud.tech/opportunities/godawari-hacks-2.html
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,23 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:hackfest-2026-ltu-event@swabud.tech
+DTSTAMP:20261212T000000Z
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20261227
+SUMMARY:HackFest 2026
+DESCRIPTION:A 36-hour hackathon for +2 and bachelor's students\, held at Lumbini Technological University.  Day one is kickoff and team formation\, day two is building with mentor check-ins\, and day three is demos\, judging and awards. Details: https://swabud.tech/opportunities/hackfest-2026-ltu.html
+URL:https://swabud.tech/opportunities/hackfest-2026-ltu.html
+END:VEVENT
+BEGIN:VEVENT
+UID:hackfest-2026-ltu-deadline@swabud.tech
+DTSTAMP:20261212T000000Z
+DTSTART;VALUE=DATE:20261218
+DTEND;VALUE=DATE:20261219
+SUMMARY:Deadline: HackFest 2026
+DESCRIPTION:A 36-hour hackathon for +2 and bachelor's students\, held at Lumbini Technological University.  Day one is kickoff and team formation\, day two is building with mentor check-ins\, and day three is demos\, judging and awards. Details: https://swabud.tech/opportunities/hackfest-2026-ltu.html
+URL:https://swabud.tech/opportunities/hackfest-2026-ltu.html
+END:VEVENT
+END:VCALENDAR
