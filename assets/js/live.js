@@ -130,14 +130,8 @@
   /* ---------- the full listing page (mirrors build_detail() in _source/build.py) ---------- */
   function ext(url, text, cls) { return '<a' + (cls ? ' class="' + cls + '"' : "") + ' href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + text + "</a>"; }
   function googleG() { var t = document.getElementById("tpl-google"); return t ? t.innerHTML : ""; }
-  /* open listings (<meta name="swabud-open">, OPEN_LISTINGS in build.py): visitors see everything */
-  var OPEN = !!document.querySelector('meta[name="swabud-open"]'), MO = OPEN ? "" : "members-only ";
   function lockCard(o) {
     var next = pageUrl(o, false);
-    if (OPEN) return '<div class="lock-card join-nudge visitors-only lock-inline"><span class="lock-badge">' + icon("bookmark") + "Free account</span><h2>Keep track of this one</h2>" +
-      "<p>Save it to your free SWABUD account to get a reminder before it closes and track your application.</p>" +
-      '<div class="gate-actions"><button class="btn btn-google" type="button" data-google-signin data-next="' + esc(next) + '">' + googleG() + "Continue with Google</button>" +
-      '<a class="btn btn-lime" href="signup.html" data-set-next="' + esc(next) + '">' + icon("user") + "Create a free account</a></div></div>";
     var perks = ["The official application link", "Step-by-step how to apply" + (o.notes ? " and SWABUD's tips" : ""), "Cost, benefits and level", "Calendar reminders and your personal tracker"];
     return '<div class="lock-card visitors-only lock-inline"><span class="lock-badge">' + icon("lock") + "Members only · free</span><h2>Unlock how to apply</h2>" +
       "<p>Create a free SWABUD account to see the full listing and keep track of it.</p><ul class=\"lock-perks\">" +
@@ -187,7 +181,7 @@
       '<section class="section" style="padding-top:2.25rem"><div class="wrap detail"><article class="prose">' +
       '<p style="font-size:1.12rem;color:var(--ink)">' + esc(o.summary) + "</p>" +
       "<h2>Who can apply</h2><p>" + esc(o.who) + "</p><h2>Dates</h2><p>" + esc(o.dates || shortWhen(o)) + "</p>" +
-      '<div class="' + MO + 'members-content"><h2>How to apply</h2>' + (steps ? "<ol>" + steps + "</ol>" : "<p>Follow the steps on the official page.</p>") + note +
+      '<div class="members-only members-content"><h2>How to apply</h2>' + (steps ? "<ol>" + steps + "</ol>" : "<p>Follow the steps on the official page.</p>") + note +
       "<h2>What it costs and what you get</h2><p><strong>Cost:</strong> " + esc(o.cost) + "</p><p><strong>Benefits:</strong> " + esc(o.benefits) + "</p></div>" +
       lockCard(o) +
       '<section class="ap-box" data-plan-box><h2>Plan your application</h2><p>Get a step-by-step plan from today to the deadline, made for this kind of opportunity, with every step in your calendar.</p>' +
@@ -206,11 +200,11 @@
       "<dl><div><dt>Status</dt><dd>" + pill(o) + "</dd></div><div><dt>When</dt><dd>" + esc(shortWhen(o)) + "</dd></div>" +
       '<div data-bs-row hidden><dt>In Nepali date (B.S.)</dt><dd class="bs-dates" data-bs-dates="' + esc((o.deadline && o.deadline >= today ? o.deadline : "") + "|" + o.start + "|" + o.end) + '"></dd></div>' +
       "<div><dt>Format and location</dt><dd>" + esc(o.mode) + (o.location ? " · " + esc(o.location) : "") + "</dd></div>" +
-      '<div class="' + MO + '"><dt>Cost</dt><dd>' + esc(o.cost) + '</dd></div><div class="' + MO + '"><dt>Benefits</dt><dd>' + esc(o.benefits) + "</dd></div>" +
-      '<div class="' + MO + '"><dt>Level</dt><dd>' + esc(o.level) + "</dd></div><div><dt>Last verified by SWABUD</dt><dd>" + esc(verified) + "</dd></div></dl>" +
-      '<div class="actions"><div class="' + MO + 'members-content">' + go + "</div>" +
-      (OPEN ? "" : '<a class="btn btn-lime visitors-only" href="login.html" data-set-next="' + esc(pageUrl(o, false)) + '">' + icon("lock") + "Log in to apply</a>") +
-      '<a class="btn btn-ghost visitors-only" href="signup.html" data-set-next="' + esc(pageUrl(o, false)) + '">' + (OPEN ? "Free account: save and get reminders" : "Create a free account") + "</a>" +
+      '<div class="members-only"><dt>Cost</dt><dd>' + esc(o.cost) + '</dd></div><div class="members-only"><dt>Benefits</dt><dd>' + esc(o.benefits) + "</dd></div>" +
+      '<div class="members-only"><dt>Level</dt><dd>' + esc(o.level) + "</dd></div><div><dt>Last verified by SWABUD</dt><dd>" + esc(verified) + "</dd></div></dl>" +
+      '<div class="actions"><div class="members-only members-content">' + go + "</div>" +
+      '<a class="btn btn-lime visitors-only" href="login.html" data-set-next="' + esc(pageUrl(o, false)) + '">' + icon("lock") + "Log in to apply</a>" +
+      '<a class="btn btn-ghost visitors-only" href="signup.html" data-set-next="' + esc(pageUrl(o, false)) + '">Create a free account</a>' +
       saveBtn(o, "btn btn-ghost save-btn save-wide") + '<div class="members-only">' + calHTML + "</div></div></aside></div></section>" +
       '<section class="section section-alt" data-related hidden><div class="wrap"><div class="section-head"><div><p class="eyebrow">Keep exploring</p><h2>Related opportunities</h2></div>' +
       '<a class="link-arrow" href="opportunities.html">All opportunities ' + icon("arrow") + '</a></div><div class="card-grid" data-related-grid></div></div></section></div>';

@@ -4,14 +4,11 @@
 Usage (from the site folder):  python3 _source/build.py
 Edit opportunities in _source/data/opportunities.json, then run this again.
 """
-import json, os, sys, datetime, calendar
+import json, os, datetime, calendar
 from html import escape as e
 from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.dont_write_bytecode = True
-import og as og_mod  # share images for listings
 DATA = os.path.join(ROOT, "_source", "data")
 # Deadlines are treated as 11:59:59 PM Nepal time (UTC+5:45) on the given day.
 NPT = datetime.timezone(datetime.timedelta(hours=5, minutes=45))
@@ -24,10 +21,6 @@ SITE = {
     "name": "SWABUD",
     "email": "info@swabud.tech",
     "tagline": "Discover. Connect. Grow.",
-    # Visitor stats with GoatCounter (free, no cookies, no personal data, so no cookie banner is needed).
-    # Sign up at https://www.goatcounter.com/signup, pick a code (for example "swabud"), and put it here.
-    # Empty = no analytics script on the site.
-    "goatcounter": "",
     "social": [
         ("Instagram", "https://www.instagram.com/swabud.tech/", "instagram", "@swabud.tech"),
         ("LinkedIn", "https://www.linkedin.com/company/swabud/", "linkedin", "SWABUD"),
@@ -35,12 +28,6 @@ SITE = {
     ],
 }
 
-# Growth setting: True lets visitors see every listing in full (official link, how to apply, cost and benefits).
-# A free account is then for saving, reminders, the tracker, the calendar, sources, learning paths and career guides.
-# Set it to False to go back to the member-only preview (9 listings, link and steps behind login).
-OPEN_LISTINGS = True
-MO = "" if OPEN_LISTINGS else " members-only"            # class added to listing details that were member-only
-MOC = ' class="members-only"' if not OPEN_LISTINGS else ""
 CATS = [
     ("hackathons", "Hackathons & Competitions", "Hackathons", "Hackathons, coding contests and startup competitions", "trophy"),
     ("ctf", "CTFs & Security Challenges", "CTFs", "Capture-the-flag contests and legal hacking practice", "shield"),
@@ -253,12 +240,12 @@ N_SOURCES = sum(len(g["items"]) for g in SOURCES)
 
 # ---------------------------------------------------------------- layout
 # who: "all" = everyone, "m" = members (logged in), "v" = visitors only
-NAV = [("opportunities.html", "Opportunities", "all"), ("this-week.html", "This week", "all"), ("calendar.html", "Calendar", "m"), ("sources.html", "Sources", "m"), ("learn.html", "Learn", "m"),
+NAV = [("opportunities.html", "Opportunities", "all"), ("calendar.html", "Calendar", "m"), ("sources.html", "Sources", "m"), ("learn.html", "Learn", "m"),
        ("career.html", "Career", "m"), ("about.html", "About", "all"), ("index.html#partners", "Partners", "v"), ("contact.html", "Contact", "v")]
 WHO_CLASS = {"all": "", "m": ' class="members-only"', "v": ' class="visitors-only"'}
 LOCK_TAG = '<span class="lock-ic visitors-only" title="Members only">' + '<svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span class="visually-hidden">(members only)</span></span>'
 
-def head(title, desc, path, pre, jsonld=None, noindex=False, page_id="", og_img=None):
+def head(title, desc, path, pre, jsonld=None, noindex=False, page_id=""):
     full = title if title.startswith("SWABUD") else f"{title} | SWABUD"
     url = SITE["url"] + "/" + (path if path != "index.html" else "")
     ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in (jsonld or []))
@@ -271,7 +258,7 @@ def head(title, desc, path, pre, jsonld=None, noindex=False, page_id="", og_img=
 <title>{e(full)}</title>
 <script src="{pre}assets/js/config.js?v={VER}"></script>
 <script src="{pre}assets/js/theme.js?v={VER}"></script>
-<meta name="swabud-build" content="{VER}">{'<meta name="swabud-open" content="1">' if OPEN_LISTINGS else ''}
+<meta name="swabud-build" content="{VER}">
 <meta name="swabud-built" content="{NOW.isoformat(timespec='seconds')}">
 <meta name="description" content="{e(desc)}">
 {robots}<link rel="canonical" href="{e(url)}">
@@ -281,8 +268,7 @@ def head(title, desc, path, pre, jsonld=None, noindex=False, page_id="", og_img=
 <meta property="og:title" content="{e(full)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{e(url)}">
-<meta property="og:image" content="{og_img or SITE['url'] + '/assets/img/og-image.png'}">
-<meta property="og:image:alt" content="{e(full)}">
+<meta property="og:image" content="{SITE['url']}/assets/img/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -296,7 +282,6 @@ def head(title, desc, path, pre, jsonld=None, noindex=False, page_id="", og_img=
 <link rel="stylesheet" href="{FONTS}">
 <link rel="stylesheet" href="{pre}assets/css/style.css?v={VER}">
 {ld}
-{f'<script data-goatcounter="https://{SITE["goatcounter"]}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>' if SITE["goatcounter"] and not noindex else ''}
 </head>
 <body{f' data-page="{page_id}"' if page_id else ''}>
 """
@@ -402,9 +387,9 @@ def footer(pre):
 </html>
 """
 
-def page(path, title, desc, body, active="", pre="", jsonld=None, noindex=False, page_id="", scripts=(), og_img=None):
+def page(path, title, desc, body, active="", pre="", jsonld=None, noindex=False, page_id="", scripts=()):
     extra = "".join(f'<script src="{pre}assets/js/{s}?v={VER}" defer></script>\n' for s in scripts)
-    html = (head(title, desc, path, pre, jsonld, noindex, page_id, og_img) + header(active, pre) + f'<main id="main">{body}</main>'
+    html = (head(title, desc, path, pre, jsonld, noindex, page_id) + header(active, pre) + f'<main id="main">{body}</main>'
             + footer(pre).replace("{extra_js}", extra))
     out = os.path.join(ROOT, path)
     os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -467,18 +452,6 @@ def lock_card(title, text, perks, nxt, pre="", cls=""):
     <button class="btn btn-google" type="button" data-google-signin data-next="{nxt}">{GOOGLE_G}Continue with Google</button>
     <a class="btn btn-lime" href="{pre}signup.html" data-set-next="{nxt}">{icon("user")}Create a free account</a>
     <a class="btn btn-ghost" href="{pre}login.html" data-set-next="{nxt}">Log in</a>
-  </div>
-</div>"""
-
-def join_nudge(title, text, nxt, pre="", cls=""):
-    """Soft sign-up card for visitors when listings are open to everyone (OPEN_LISTINGS)."""
-    return f"""<div class="lock-card join-nudge visitors-only {cls}">
-  <span class="lock-badge">{icon("bookmark")}Free account</span>
-  <h2>{title}</h2>
-  <p>{text}</p>
-  <div class="gate-actions">
-    <button class="btn btn-google" type="button" data-google-signin data-next="{nxt}">{GOOGLE_G}Continue with Google</button>
-    <a class="btn btn-lime" href="{pre}signup.html" data-set-next="{nxt}">{icon("user")}Create a free account</a>
   </div>
 </div>"""
 
@@ -553,10 +526,9 @@ def build_home():
   <span><h3>{e(label)}</h3><p>{e(desc)}</p></span>
   <span class="cat-count">{cat_counts[cid]}</span>
 </a>""" for cid, label, short, desc, ic in CATS)
-    visitor_perks = ([f"All {len(OPPS)} opportunities, in full", "Official links, how-to-apply steps, costs and benefits", "Search with every filter"] if OPEN_LISTINGS else
-                     ["A preview of opportunities, 9 at a time", "Search and browse by category"]) + [ "Live statuses and countdowns", "Summaries, eligibility and dates",
+    visitor_perks = ["A preview of opportunities, 9 at a time", "Search and browse by category", "Live statuses and countdowns", "Summaries, eligibility and dates",
                      "Two career guides, including the scam guide", "Weekly email alerts", "Contact and partner forms"]
-    member_perks = ([] if OPEN_LISTINGS else [f"All {len(OPPS)} opportunities with every filter", "Official links, how-to-apply steps, costs and benefits"]) + ["Full deadline calendar, with a My saved dates view",
+    member_perks = [f"All {len(OPPS)} opportunities with every filter", "Official links, how-to-apply steps, costs and benefits", "Full deadline calendar, with a My saved dates view",
                     f"All {N_SOURCES} official sources", "Learning paths with saved progress", "All 8 career guides",
                     "Save, track and checklist every application", "Deadline heads-up and what's new since your last visit", "Recommendations for your interests", "Submit opportunities and follow their review"]
     featured = ["bsides-kathmandu-2026", "anais-2026-nepal-ai-school", "hacktoberfest-2026", "nasa-space-apps-challenge-2026", "wordcamp-nepal-2027", "ieeextreme-20"]
@@ -603,7 +575,7 @@ def build_home():
     <aside class="board" aria-label="Next dates">
       <div class="board-head"><strong>Next on the board</strong><span>checked {fdate(BUILD_DATE.isoformat())}</span></div>
       <ul class="board-list">{rows}</ul>
-      <a class="board-foot" href="this-week.html">{icon("calendar")}See everything closing this week {icon("arrow")}</a>
+      <a class="board-foot" href="calendar.html">{icon("calendar")}See every date on the deadline calendar {icon("arrow")}</a>
     </aside>
   </div>
 </section>
@@ -790,21 +762,21 @@ def build_directory():
   <div class="filters" role="search">
     <div class="filter-row">
       <div class="field field-search"><label for="f-q">Search</label><input class="input" id="f-q" type="search" placeholder="Try: free online CTF for beginners" autocomplete="off"></div>
-      <div class="field{MO}"><label for="f-status">Status</label><select class="input" id="f-status"><option value="all">Any status</option><option value="open">Open now</option><option value="closing">Closing soon (7 days)</option><option value="live">Happening now</option><option value="upcoming">Upcoming</option><option value="closed">Closed</option></select></div>
-      <div class="field{MO}"><label for="f-region">Where</label><select class="input" id="f-region"><option value="all">Anywhere</option><option value="nepal">In Nepal</option><option value="online">Online</option><option value="abroad">Abroad</option></select></div>
-      <div class="field{MO}"><label for="f-level">Level</label><select class="input" id="f-level"><option value="all">Any level</option>{''.join(f'<option>{e(l)}</option>' for l in levels)}</select></div>
-      <div class="field{MO}"><label for="f-sort">Sort by</label><select class="input" id="f-sort"><option value="deadline">Next date</option><option value="verified">Recently verified</option><option value="az">A to Z</option></select></div>
+      <div class="field members-only"><label for="f-status">Status</label><select class="input" id="f-status"><option value="all">Any status</option><option value="open">Open now</option><option value="closing">Closing soon (7 days)</option><option value="live">Happening now</option><option value="upcoming">Upcoming</option><option value="closed">Closed</option></select></div>
+      <div class="field members-only"><label for="f-region">Where</label><select class="input" id="f-region"><option value="all">Anywhere</option><option value="nepal">In Nepal</option><option value="online">Online</option><option value="abroad">Abroad</option></select></div>
+      <div class="field members-only"><label for="f-level">Level</label><select class="input" id="f-level"><option value="all">Any level</option>{''.join(f'<option>{e(l)}</option>' for l in levels)}</select></div>
+      <div class="field members-only"><label for="f-sort">Sort by</label><select class="input" id="f-sort"><option value="deadline">Next date</option><option value="verified">Recently verified</option><option value="az">A to Z</option></select></div>
     </div>
     <div class="filter-foot">
       <div class="field" style="min-width:0"><span class="label">Category</span><div class="chips" role="group" aria-label="Category">{chips}</div></div>
-      <label class="toggle{MO}" for="f-free"><input type="checkbox" id="f-free"><span>Free only</span></label>
+      <label class="toggle members-only" for="f-free"><input type="checkbox" id="f-free"><span>Free only</span></label>
     </div>
   </div>
   <p class="understood" id="f-understood" aria-live="polite" hidden></p>
   <div class="result-bar"><span>Showing <strong id="result-count">{len(OPPS)} opportunities</strong></span><span class="result-tools"><button class="btn btn-ghost btn-sm" type="button" data-post-roundup>{icon("instagram")}Make a deadlines post</button><button class="btn btn-ghost btn-sm" id="f-reset" type="button">Clear filters</button></span></div>
   <div class="card-grid" id="directory">{cards}</div>
-  <div class="more-row{MO}"><button class="btn btn-ghost" id="show-more" type="button" hidden>{icon("plus")}<span>Show more</span></button></div>
-  {join_nudge("Never miss a deadline", "Every listing is free to read. With a free account you can also save opportunities, get reminders before they close and track every application.", "opportunities.html") if OPEN_LISTINGS else lock_card(f"See all {len(OPPS)} opportunities, free", f'<span data-lock-more>You are seeing a preview.</span> Members get every listing with filters by status, place, level and cost, plus official links, how-to-apply steps, the deadline calendar and a personal tracker.',
+  <div class="more-row members-only"><button class="btn btn-ghost" id="show-more" type="button" hidden>{icon("plus")}<span>Show more</span></button></div>
+  {lock_card(f"See all {len(OPPS)} opportunities, free", f'<span data-lock-more>You are seeing a preview.</span> Members get every listing with filters by status, place, level and cost, plus official links, how-to-apply steps, the deadline calendar and a personal tracker.',
              [f"{n} {lab}" for lab, n in lock_counts], "opportunities.html", "", "dir-lock")}
   <div class="empty" id="empty" hidden>
     <h3>No opportunities match these filters</h3>
@@ -813,82 +785,6 @@ def build_directory():
   </div>
 </div></section>"""
     return page("opportunities.html", "Opportunities", "Browse verified hackathons, CTFs, fellowships, scholarships, events, courses, volunteering and student programmes open to students in Nepal.", body, "opportunities.html", scripts=("data.js", "postmaker.js"))
-
-def this_week_lists():
-    """What goes on this-week.html: closing in 7 days, starting in 7 days, opening in 14 days, added in the last 10 days."""
-    today, wk = BUILD_DATE, BUILD_DATE + datetime.timedelta(days=7)
-    live = [o for o in sorted_opps() if status_now(o) != "closed"]
-    closing = sorted([o for o in live if o["deadline"] and today <= d(o["deadline"]) <= wk], key=lambda o: o["deadline"])
-    seen = {o["slug"] for o in closing}
-    starting = sorted([o for o in live if o["slug"] not in seen and o["start"] and today <= d(o["start"]) <= wk], key=lambda o: o["start"])
-    seen |= {o["slug"] for o in starting}
-    opening = sorted([o for o in live if o["slug"] not in seen and o.get("opens") and today <= d(o["opens"]) <= today + datetime.timedelta(days=14)], key=lambda o: o["opens"])
-    seen |= {o["slug"] for o in opening}
-    added = sorted([o for o in live if o["slug"] not in seen and o["verified"] and (today - d(o["verified"])).days <= 10], key=lambda o: o["verified"], reverse=True)[:6]
-    seen |= {o["slug"] for o in added}
-    nxt = sorted([o for o in live if o["slug"] not in seen and o["deadline"] and wk < d(o["deadline"]) <= today + datetime.timedelta(days=45)], key=lambda o: o["deadline"])[:6]
-    return closing, starting, opening, added, nxt
-
-def week_message(closing, starting, opening, added, nxt):
-    """The copy-paste message for WhatsApp, Viber, Telegram and Discord groups."""
-    end = BUILD_DATE + datetime.timedelta(days=7)
-    url = lambda o: f"swabud.tech/opportunities/{o['slug']}"
-    bs = lambda iso: (f" ({og_mod.bs_text(iso).split(',')[0]})" if og_mod.bs_text(iso) else "")
-    out = [f"*SWABUD · This week* ({fdate(BUILD_DATE.isoformat(), False)} to {fdate(end.isoformat())})", "Verified opportunities for students in Nepal", ""]
-    def block(title, items, line):
-        if not items: return
-        out.append(title)
-        for o in items[:6]:
-            out.extend([f"• {o['title']}: {line(o)}", f"  {url(o)}"])
-        out.append("")
-    block("⏰ *Closing this week*", closing, lambda o: f"apply by {fdate(o['deadline'], False)}{bs(o['deadline'])}")
-    block("📌 *Coming up next*", nxt, lambda o: f"apply by {fdate(o['deadline'], False)}{bs(o['deadline'])}")
-    block("📅 *Starting this week*", starting, lambda o: f"starts {fdate(o['start'], False)}{bs(o['start'])}")
-    block("🔓 *Opening soon*", opening, lambda o: f"opens {fdate(o['opens'], False)}{bs(o['opens'])}")
-    block("🆕 *Just added*", added, lambda o: short_when(o)[0].lower() + short_when(o)[1:])
-    out.append("Every listing is checked against the official source. All of this week's picks: swabud.tech/this-week")
-    return "\n".join(out)
-
-def build_this_week():
-    closing, starting, opening, added, nxt = this_week_lists()
-    msg = week_message(closing, starting, opening, added, nxt)
-    end = BUILD_DATE + datetime.timedelta(days=7)
-    def sec(title, lead, items, ic):
-        if not items: return ""
-        return f"""<section class="week-sec"><div class="week-sec-head"><span class="cat-icon">{icon(ic)}</span><div><h2>{title} <span class="week-n">{len(items)}</span></h2><p>{lead}</p></div></div>
-  <div class="card-grid">{"".join(card(o, "") for o in items)}</div></section>"""
-    secs = (sec("Closing this week", "Apply before these close. Deadlines are 11:59 PM Nepal time.", closing, "clock")
-            + sec("Coming up next", "Deadlines in the weeks after this one. Start preparing now.", nxt, "calendar")
-            + sec("Starting this week", "Events, contests and programmes that begin in the next 7 days.", starting, "spark")
-            + sec("Opening soon", "Applications open in the next two weeks. Save them so you're ready.", opening, "compass")
-            + sec("Just added", "New on SWABUD, checked in the last few days.", added, "plus"))
-    total = len(closing) + len(starting) + len(opening) + len(added) + len(nxt)
-    body = page_head("This week", "This week on SWABUD",
-                     f"{fdate(BUILD_DATE.isoformat(), False)} to {fdate(end.isoformat())}: " + (", ".join(f"{n} {w}" for n, w in ((len(closing), "closing"), (len(starting), "starting"), (len(opening), "opening"), (len(added), "new")) if n) or "a quiet week") + ". Updated every night in Nepal time.",
-                     [("index.html", "Home"), ("", "This week")], f'<p class="week-bs" data-bs-today hidden></p>') + f"""
-<section class="section" style="padding-top:2rem"><div class="wrap">
-  <div class="week-share">
-    <div><strong>Share this week with your class group</strong><p>A ready-made message with every link, and a post for Instagram or WhatsApp Status.</p></div>
-    <div class="week-share-actions">
-      <button class="btn btn-lime btn-sm" type="button" data-copy="{e(msg)}" data-copy-done="Message copied. Paste it in your group.">{icon("whatsapp")}Copy group message</button>
-      {ext("https://wa.me/?text=" + quote(msg), icon("send") + "Send on WhatsApp", "btn btn-ghost btn-sm")}
-      <button class="btn btn-ghost btn-sm" type="button" data-post-roundup>{icon("instagram")}Make a post or story</button>
-    </div>
-    <details class="week-msg"><summary>See the message</summary><pre>{e(msg)}</pre></details>
-  </div>
-  {secs or '<div class="empty"><h3>A quiet week</h3><p>Nothing closes or starts in the next 7 days. Browse everything that is open.</p><a class="btn btn-navy" href="opportunities.html">All opportunities</a></div>'}
-  <div class="week-follow">
-    <div><h2>Get this every week</h2><p>We post this roundup every week on Instagram, and members get deadline reminders for what they save.</p></div>
-    <div class="gate-actions">
-      {ext(SITE["social"][0][1], icon("instagram") + "Follow " + SITE["social"][0][3], "btn btn-navy")}
-      <a class="btn btn-lime visitors-only" href="signup.html" data-set-next="this-week.html">{icon("user")}Create a free account</a>
-    </div>
-  </div>
-</div></section>"""
-    ld = [{"@context": "https://schema.org", "@type": "ItemList", "name": "This week on SWABUD", "numberOfItems": total,
-           "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": canonical(o), "name": o["title"]} for i, o in enumerate(closing + nxt + starting + opening + added)]}]
-    desc = f"Opportunities for students in Nepal closing, starting and opening this week: {len(closing)} deadlines in the next 7 days, plus new listings. Updated every night."
-    return page("this-week.html", "This week: deadlines and new opportunities", desc, body, "this-week.html", jsonld=ld, scripts=("data.js", "postmaker.js"))
 
 TICK_LABEL = {"Closes": "Applications close in", "Opens": "Applications open in", "Starts": "Starts in", "Ends": "Happening now · ends in"}
 
@@ -973,7 +869,7 @@ def build_detail(o):
     <p>{e(o['who'])}</p>
     <h2>Dates</h2>
     <p>{e(o['dates'])}</p>
-    <div class="{'' if OPEN_LISTINGS else 'members-only '}members-content">
+    <div class="members-only members-content">
       <h2>How to apply</h2>
       <ol>{steps}</ol>
       {note}
@@ -981,7 +877,7 @@ def build_detail(o):
       <p><strong>Cost:</strong> {e(o['cost'])}</p>
       <p><strong>Benefits:</strong> {e(o['benefits'])}</p>
     </div>
-    {join_nudge("Keep track of this one", "Save it to your free SWABUD account to get a reminder before it closes and track your application.", f"opportunities/{o['slug']}.html", pre, "lock-inline") if OPEN_LISTINGS else lock_card("Unlock how to apply", "Create a free SWABUD account to see the full listing and keep track of it.",
+    {lock_card("Unlock how to apply", "Create a free SWABUD account to see the full listing and keep track of it.",
                ["The official application link", "Step-by-step how to apply" + (" and SWABUD's tips" if o["notes"] else ""), "Cost, benefits and level", "Calendar reminders and your personal tracker"],
                f"opportunities/{o['slug']}.html", pre, "lock-inline")}
     <section class="ap-box" data-plan-box>
@@ -1024,15 +920,15 @@ def build_detail(o):
       <div><dt>When</dt><dd>{e(short_when(o))}</dd></div>
       <div data-bs-row hidden><dt>In Nepali date (B.S.)</dt><dd class="bs-dates" data-bs-dates="{o['deadline'] if o['deadline'] and d(o['deadline']) >= BUILD_DATE else ''}|{o['start']}|{o['end']}"></dd></div>
       <div><dt>Format and location</dt><dd>{e(o['mode'])} · {e(o['location'])}</dd></div>
-      <div{MOC}><dt>Cost</dt><dd>{e(o['cost'])}</dd></div>
-      <div{MOC}><dt>Benefits</dt><dd>{e(o['benefits'])}</dd></div>
-      <div{MOC}><dt>Level</dt><dd>{e(o['level'])}</dd></div>
+      <div class="members-only"><dt>Cost</dt><dd>{e(o['cost'])}</dd></div>
+      <div class="members-only"><dt>Benefits</dt><dd>{e(o['benefits'])}</dd></div>
+      <div class="members-only"><dt>Level</dt><dd>{e(o['level'])}</dd></div>
       <div><dt>Last verified by SWABUD</dt><dd>{e(verified)}</dd></div>
     </dl>
     <div class="actions">
-      <div class="{'' if OPEN_LISTINGS else 'members-only '}members-content">{go}</div>
-      {'' if OPEN_LISTINGS else f'<a class="btn btn-lime visitors-only" href="{pre}login.html" data-set-next="opportunities/{o["slug"]}.html">{icon("lock")}Log in to apply</a>'}
-      <a class="btn btn-ghost visitors-only" href="{pre}signup.html" data-set-next="opportunities/{o['slug']}.html">{"Free account: save and get reminders" if OPEN_LISTINGS else "Create a free account"}</a>
+      <div class="members-only members-content">{go}</div>
+      <a class="btn btn-lime visitors-only" href="{pre}login.html" data-set-next="opportunities/{o['slug']}.html">{icon("lock")}Log in to apply</a>
+      <a class="btn btn-ghost visitors-only" href="{pre}signup.html" data-set-next="opportunities/{o['slug']}.html">Create a free account</a>
       {save_btn(o, "btn btn-ghost save-btn save-wide")}
       <div class="members-only">{cal_html}</div>
     </div>
@@ -1052,33 +948,9 @@ def build_detail(o):
                    "eventAttendanceMode": "https://schema.org/MixedEventAttendanceMode" if mode_key(o["mode"]) == "both" else ("https://schema.org/OnlineEventAttendanceMode" if online else "https://schema.org/OfflineEventAttendanceMode"),
                    "location": loc, "description": o["summary"], "url": canonical(o), "organizer": {"@type": "Organization", "name": o["organizer"]}})
     # part of the page is for members only: tell search engines (paywalled-content markup)
-    if not OPEN_LISTINGS:
-        ld.append({"@context": "https://schema.org", "@type": "WebPage", "name": o["title"], "url": canonical(o), "isAccessibleForFree": False,
-                   "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".members-content"}})
-    og_v = OG.get(o["slug"])
-    og_img = f"{SITE['url']}/assets/og/{o['slug']}.png?v={og_v}" if og_v else None
-    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js", "planner.js"), og_img=og_img)
-
-# ---------------------------------------------------------------- share images (assets/og, drawn by _source/og.py)
-OG = {}
-OG_CAT = {"hackathons": "Hackathon", "ctf": "CTF", "internships": "Internship", "scholarships": "Scholarship", "events": "Event",
-          "courses": "Course", "volunteering": "Volunteering", "programs": "Student program"}
-def og_facts(o):
-    s, target, verb, done = phase(o)
-    label, iso = {"Closes": "Apply by", "Opens": "Applications open", "Starts": "Starts", "Ends": "Happening now, ends"}.get(verb, ""), ""
-    if target:
-        iso = target.date().isoformat()
-    else:
-        label = {"closed": "Applications closed", "rolling": "Always open", "recurring": "Opens every year"}.get(s, "Open now")
-    cat = OG_CAT[o["category"]]
-    if o["category"] == "internships":
-        t = (o["title"] + " " + o["summary"]).lower()
-        cat = "Internship" if "intern" in t and "fellow" not in o["title"].lower() else ("Mentorship" if "mentor" in o["title"].lower() else "Fellowship")
-    return og_mod.facts(o, cat, label, iso, fdate(iso) if iso else "")
-
-def build_og():
-    global OG
-    OG = og_mod.build([(o["slug"], og_facts(o)) for o in OPPS], ROOT)
+    ld.append({"@context": "https://schema.org", "@type": "WebPage", "name": o["title"], "url": canonical(o), "isAccessibleForFree": False,
+               "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".members-content"}})
+    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js", "planner.js"))
 
 def build_ics(o):
     def ev(uid, title, s, en, desc):
@@ -1805,8 +1677,8 @@ def build_about():
             ("book", "Builds your skills", "Free learning paths and practical career guides, from your first CV to hackathon prep and spotting fake offers."),
             ("users", "Connects the community", "Partner communities, campus ambassadors and organizers across Nepal, so opportunities reach students outside the big cities too.")]
     does_html = "".join(f'<div class="value"><span class="cat-icon">{icon(i)}</span><h3 style="margin-top:.8rem">{e(t)}</h3><p>{e(p)}</p></div>' for i, t, p in does)
-    student_steps = [("Browse", "See every opportunity in full, with official links, statuses and countdowns, without an account." if OPEN_LISTINGS else "See a preview of open opportunities, with statuses and countdowns, without an account."),
-                     ("Create a free account", "Sign up with Google or email in under a minute to save listings, get reminders and unlock the calendar, sources and guides." if OPEN_LISTINGS else "Sign up with Google or email in under a minute to unlock every listing, the calendar, sources and guides."),
+    student_steps = [("Browse", "See a preview of open opportunities, with statuses and countdowns, without an account."),
+                     ("Create a free account", "Sign up with Google or email in under a minute to unlock every listing, the calendar, sources and guides."),
                      ("Save and plan", "Save what fits, tick off the application checklist, and watch your deadlines on your dashboard."),
                      ("Apply at the source", "Every application happens on the organizer's official page. SWABUD never asks you to pay to apply.")]
     org_steps = [("Submit", "Send an opportunity from your SWABUD account, or use the partner form for collaborations."),
@@ -1814,16 +1686,15 @@ def build_about():
                  ("It goes live", "The listing is published with a check date, a live status and a countdown."),
                  ("Students find it", "It appears in the directory, the calendar, recommendations and our weekly alerts.")]
     steps_html = lambda st: "".join(f"<li><h3>{e(t)}</h3><p>{e(p)}</p></li>" for t, p in st)
-    rows = [("Every opportunity, with search and all filters" if OPEN_LISTINGS else "Preview of opportunities, with search and categories", True, True), ("Live statuses and countdowns", True, True),
-            ("Summaries, eligibility and dates", True, True), ("Official links and how-to-apply steps", OPEN_LISTINGS, True)] + ([] if OPEN_LISTINGS else [
-            ("Every listing, with all filters", False, True)]) + [ ("Full deadline calendar and My saved dates", False, True),
+    rows = [("Preview of opportunities, with search and categories", True, True), ("Live statuses and countdowns", True, True),
+            ("Summaries, eligibility and dates", True, True), ("Official links and how-to-apply steps", False, True),
+            ("Every listing, with all filters", False, True), ("Full deadline calendar and My saved dates", False, True),
             (f"All {N_SOURCES} official sources", False, True), ("Learning paths with saved progress", False, True),
             ("All 8 career guides", False, True), ("Save, track and checklist applications", False, True),
             ("Deadline heads-up and what's new", False, True), ("Submit opportunities", False, True)]
     yes, no = f'<span class="yes">{icon("check")}<span class="visually-hidden">Yes</span></span>', '<span class="no">–<span class="visually-hidden">No</span></span>'
     table = "".join(f"<tr><th scope=\"row\">{e(r)}</th><td>{yes if v else no}</td><td>{yes if m else no}</td></tr>" for r, v, m in rows)
     faqs = [("Is SWABUD free?", "Yes. Browsing, the account and every member feature are free for students. Some listed opportunities, such as certification exams, charge their own fees, and each listing says so."),
-            ("What does a free account add?", "Saving, the application tracker, deadline reminders, the full calendar, sources, learning paths and career guides. It keeps your progress in one place across your phone and laptop, is free and takes under a minute.") if OPEN_LISTINGS else
             ("Why do I need an account to see everything?", "An account lets us keep your saved list, tracker and progress in one place, and helps us keep the platform useful and free of spam. It's free and takes under a minute."),
             ("Does SWABUD run these opportunities?", "No. Organizers run them. We check the details and send you to the official page to apply."),
             ("Who is SWABUD for?", "Students in Nepal who are interested in technology, from first-year BCA, BIT, BSc CSIT and BE students to fresh graduates, plus the clubs, colleges and companies that run genuine opportunities."),
@@ -1861,7 +1732,7 @@ def build_about():
   <div>
     <p class="eyebrow">Visitors and members</p>
     <h2 style="margin-top:.6rem;font-size:var(--step-2)">What you can do with and without an account</h2>
-    <p style="color:var(--muted);margin-top:1rem;max-width:32rem">{"Anyone can read every listing. A free account adds saving, reminders and the rest of the platform," if OPEN_LISTINGS else "Anyone can browse a preview. A free account unlocks the full platform,"} so we can keep your saved list, tracker and progress for you.</p>
+    <p style="color:var(--muted);margin-top:1rem;max-width:32rem">Anyone can browse a preview. A free account unlocks the full platform, so we can keep your saved list, tracker and progress for you.</p>
     <div class="plan-actions" data-auth-out style="margin-top:1.25rem">
       <button class="btn btn-google" type="button" data-google-signin>{GOOGLE_G}Continue with Google</button>
       <a class="btn btn-lime" href="signup.html">Create a free account</a>
@@ -1917,7 +1788,7 @@ def build_contact():
             ("Does SWABUD run these opportunities?", "No. Each opportunity is run by its organizer. We check the details and link to the official page, where you apply."),
             ("Can you guarantee I will be selected?", "No one honest can. We help you find genuine opportunities and prepare well; selection is always the organizer's decision."),
             ("How do I report a wrong or expired listing?", "Use the Report a problem form on the listing, or this contact form with the topic set to Correction. We note every correction on the listing."),
-            ("Do I need an account?", "No. You can read every listing, with official links and how-to-apply steps, and use this contact form without one. A free account adds saving, the application tracker, deadline reminders, the deadline calendar, all sources, learning paths and career guides." if OPEN_LISTINGS else "You can browse a preview of opportunities, read summaries and use this contact form without one. A free account unlocks every listing with official links and how-to-apply steps, the deadline calendar, all sources, learning paths, career guides, saving and the application tracker."),
+            ("Do I need an account?", "You can browse a preview of opportunities, read summaries and use this contact form without one. A free account unlocks every listing with official links and how-to-apply steps, the deadline calendar, all sources, learning paths, career guides, saving and the application tracker."),
             ("Where do my saved opportunities go?", "They are saved to your account, so you can see them on any device after you log in."),
             ("I forgot my password. What do I do?", "Use Forgot password on the log in page. We email you a 6-digit code to set a new password. If you signed up with Google, just use Continue with Google."),
             ("Can organizations pay to feature a listing?", "Not at the moment. If we ever offer featured listings, they will always carry a clear Sponsored label, and normal listings will stay free."),
@@ -2071,11 +1942,10 @@ def build_admin_data():
         json.dump({"built": NOW.isoformat(timespec="seconds"), "levels": sorted({o["level"] for o in OPPS}), "listings": OPPS}, f, ensure_ascii=False, separators=(",", ":"))
 
 if __name__ == "__main__":
-    paths = [build_home(), build_directory(), build_this_week(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
+    paths = [build_home(), build_directory(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
              build_submit(), build_organizers(), build_join(), build_about(), build_contact(),
              build_login(), build_signup(), build_forgot(), build_profile()]
     paths += build_legal()
-    build_og()
     for o in OPPS:
         paths.append(build_detail(o)); build_ics(o)
     # pages of listings that were removed (for example in the admin panel) are deleted, so their links show the 404 page

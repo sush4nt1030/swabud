@@ -29,9 +29,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Pillow (draws the share images in assets/og)
-        run: pip install --quiet pillow
-
       - name: Copy admin listings into the site data
         id: sync
         run: python3 _source/sync_admin.py
