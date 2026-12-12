@@ -240,7 +240,7 @@ N_SOURCES = sum(len(g["items"]) for g in SOURCES)
 
 # ---------------------------------------------------------------- layout
 # who: "all" = everyone, "m" = members (logged in), "v" = visitors only
-NAV = [("opportunities.html", "Opportunities", "all"), ("calendar.html", "Calendar", "m"), ("sources.html", "Sources", "m"), ("learn.html", "Learn", "m"),
+NAV = [("opportunities.html", "Opportunities", "all"), ("check.html", "Is it real?", "all"), ("calendar.html", "Calendar", "m"), ("sources.html", "Sources", "m"), ("learn.html", "Learn", "m"),
        ("career.html", "Career", "m"), ("about.html", "About", "all"), ("index.html#partners", "Partners", "v"), ("contact.html", "Contact", "v")]
 WHO_CLASS = {"all": "", "m": ' class="members-only"', "v": ' class="visitors-only"'}
 LOCK_TAG = '<span class="lock-ic visitors-only" title="Members only">' + '<svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span class="visually-hidden">(members only)</span></span>'
@@ -455,6 +455,44 @@ def lock_card(title, text, perks, nxt, pre="", cls=""):
   </div>
 </div>"""
 
+# ---------------------------------------------------------------- where in Nepal, and is it paid
+PROVINCES = [("koshi", "Koshi"), ("madhesh", "Madhesh"), ("bagmati", "Bagmati"), ("gandaki", "Gandaki"),
+             ("lumbini", "Lumbini"), ("karnali", "Karnali"), ("sudurpashchim", "Sudurpashchim")]
+PLACE_WORDS = [  # (province, words); the valley counts as Bagmati too
+    ("valley", "kathmandu lalitpur bhaktapur patan pulchowk kirtipur budhanilkantha suryabinayak changunarayan baneshwor"),
+    ("bagmati", "chitwan bharatpur hetauda makwanpur dhulikhel kavre banepa nuwakot sindhupalchok"),
+    ("koshi", "biratnagar dharan itahari jhapa morang sunsari ilam damak birtamod"),
+    ("madhesh", "janakpur birgunj dhanusha parsa rajbiraj siraha saptari lahan kalaiya"),
+    ("gandaki", "pokhara kaski gorkha lamjung syangja tanahun damauli baglung"),
+    ("lumbini", "butwal bhairahawa rupandehi nepalgunj banke dang ghorahi tulsipur palpa tansen kapilvastu"),
+    ("karnali", "surkhet birendranagar jumla"),
+    ("sudurpashchim", "dhangadhi kailali mahendranagar kanchanpur dadeldhura"),
+]
+ACROSS_WORDS = ("across nepal", "anywhere in nepal", "your college", "your campus", "district chapters")
+
+def place(o):
+    """Tokens for the "Where can I join from?" filter, and a short label for the card.
+    Tokens: anywhere (online, or open across Nepal), valley, outside (Nepal outside the Kathmandu valley), a province id."""
+    loc = o["location"].lower()
+    toks, label = set(), ""
+    if mode_key(o["mode"]) in ("online", "both"): toks.add("anywhere")
+    if o["region"] != "nepal": return toks, label
+    if any(w in loc for w in ACROSS_WORDS):
+        return toks | {"anywhere", "across", "outside"}, "Across Nepal"
+    for prov, words in PLACE_WORDS:
+        if any(w in loc for w in words.split()):
+            if prov == "valley": return toks | {"valley", "bagmati"}, "Kathmandu valley"
+            return toks | {prov, "outside"}, dict(PROVINCES)[prov] + " Province"
+    return toks, label
+
+def pay(o):
+    """'Paid' or 'Unpaid' for internships and fellowships, only when the listing says so."""
+    if o["category"] != "internships": return ""
+    t = (o["benefits"] + " " + o["cost"]).lower()
+    if "unpaid" in t: return "Unpaid"
+    if any(w in t for w in ("stipend", "paid", "allowance", "salary")): return "Paid"
+    return ""
+
 def card(o, pre):
     c = CAT[o["category"]]
     search = " ".join([o["title"], o["organizer"], o["summary"], c[1], o["location"], o["mode"], REGIONS[o["region"]]]).lower()
@@ -463,7 +501,10 @@ def card(o, pre):
     where = o["mode"] if o["location"] in (o["mode"], "Online") else f'{o["mode"]} · {o["location"]}'
     cd = countdown(o)
     free = '<span class="tag tag-free">Free</span>' if o["free"] else ""
-    return f"""<article class="opp-card" {data_attrs(o)} data-slug="{o['slug']}" data-cat="{o['category']}" data-mode="{mode_key(o['mode'])}" data-region="{o['region']}" data-free="{'1' if o['free'] else '0'}" data-level="{e(o['level'])}" data-title="{e(o['title'].lower())}" data-verified="{o['verified']}" data-search="{e(search)}">
+    toks, where_label = place(o)
+    pay_label = pay(o)
+    paid = f'<span class="tag tag-free">{pay_label}</span>' if pay_label == "Paid" else (f'<span class="tag">{pay_label}</span>' if pay_label else "")
+    return f"""<article class="opp-card" {data_attrs(o)} data-slug="{o['slug']}" data-cat="{o['category']}" data-mode="{mode_key(o['mode'])}" data-region="{o['region']}" data-free="{'1' if o['free'] else '0'}" data-place="{' '.join(sorted(toks))}" data-paid="{'1' if pay_label == 'Paid' else '0'}" data-level="{e(o['level'])}" data-title="{e(o['title'].lower())}" data-verified="{o['verified']}" data-search="{e(search)}">
   <div class="opp-top"><span class="opp-cat">{e(c[2])}</span>{pill(o)}</div>
   <h3><a href="{pre}opportunities/{o['slug']}.html">{e(o['title'])}</a></h3>
   <p class="opp-org">{e(o['organizer'])}</p>
@@ -472,7 +513,7 @@ def card(o, pre):
     <li>{icon("pin")}<span>{e(where)}</span></li>
     <li>{icon("coin")}<span>{e(o['cost'])}</span></li>
   </ul>
-  <div class="opp-tags"><span class="tag">{REGIONS[o['region']]}</span><span class="tag">{e(o['level'])}</span>{free}</div>
+  <div class="opp-tags"><span class="tag">{e(where_label or REGIONS[o['region']])}</span><span class="tag">{e(o['level'])}</span>{free}{paid}</div>
   <div class="opp-foot">{verified}<span class="countdown" data-countdown{'' if cd else ' hidden'}>{cd}</span>{save_btn(o)}</div>
 </article>"""
 
@@ -688,6 +729,7 @@ def build_directory():
     <div class="filter-row">
       <div class="field field-search"><label for="f-q">Search</label><input class="input" id="f-q" type="search" placeholder="Try: free online CTF for beginners" autocomplete="off"></div>
       <div class="field members-only"><label for="f-status">Status</label><select class="input" id="f-status"><option value="all">Any status</option><option value="open">Open now</option><option value="closing">Closing soon (7 days)</option><option value="live">Happening now</option><option value="upcoming">Upcoming</option></select></div>
+      <div class="field"><label for="f-place">Join from</label><select class="input" id="f-place"><option value="all">Anywhere in Nepal or online</option><option value="anywhere">Online or across Nepal</option><option value="outside">Outside the Kathmandu valley</option><option value="valley">Kathmandu valley</option>{''.join(f'<option value="{k}">{n} Province</option>' for k, n in PROVINCES)}</select></div>
       <div class="field members-only"><label for="f-region">Where</label><select class="input" id="f-region"><option value="all">Anywhere</option><option value="nepal">In Nepal</option><option value="online">Online</option><option value="abroad">Abroad</option></select></div>
       <div class="field members-only"><label for="f-level">Level</label><select class="input" id="f-level"><option value="all">Any level</option>{''.join(f'<option>{e(l)}</option>' for l in levels)}</select></div>
       <div class="field members-only"><label for="f-sort">Sort by</label><select class="input" id="f-sort"><option value="deadline">Next date</option><option value="verified">Recently verified</option><option value="az">A to Z</option></select></div>
@@ -695,6 +737,7 @@ def build_directory():
     <div class="filter-foot">
       <div class="field" style="min-width:0"><span class="label">Category</span><div class="chips" role="group" aria-label="Category">{chips}</div></div>
       <label class="toggle members-only" for="f-free"><input type="checkbox" id="f-free"><span>Free only</span></label>
+      <label class="toggle" for="f-paid"><input type="checkbox" id="f-paid"><span>Paid internships</span></label>
     </div>
   </div>
   <p class="understood" id="f-understood" aria-live="polite" hidden></p>
@@ -724,6 +767,75 @@ def build_ended():
   <p class="ended-link"><a class="link-arrow" href="opportunities.html">Browse open opportunities {icon("arrow")}</a></p>
 </div></section>"""
     return page("ended.html", "Ended opportunities", "Hackathons, scholarships, events and programmes for students in Nepal whose dates have passed, kept for reference.", body, "opportunities.html")
+
+# ---------------------------------------------------------------- "Is this real?" checker (check.html, assets/js/check.js)
+CHECK_GENERIC = ["google.com", "forms.gle", "goo.gl", "github.com", "github.io", "gitlab.com", "linktr.ee", "facebook.com", "fb.com", "fb.me", "instagram.com",
+                 "linkedin.com", "devpost.com", "unstop.com", "eventbrite.com", "lu.ma", "youtube.com", "youtu.be", "t.me", "discord.gg", "discord.com",
+                 "notion.site", "notion.so", "typeform.com", "x.com", "twitter.com", "medium.com", "meetup.com", "community.dev", "wordpress.com",
+                 "blogspot.com", "wixsite.com", "canva.site", "vercel.app", "netlify.app", "pages.dev", "web.app", "firebaseapp.com", "tiktok.com",
+                 "whatsapp.com", "wa.me", "dev.to", "substack.com", "hackerearth.com", "hackerrank.com", "kaggle.com", "ctftime.org", "coursera.org",
+                 "edx.org", "udemy.com", "freecodecamp.org", "microsoft.com", "amazon.com", "aws.amazon.com", "cloud.google.com"]
+CHECK_SHORT = ["bit.ly", "tinyurl.com", "cutt.ly", "rb.gy", "t.ly", "is.gd", "shorturl.at", "rebrand.ly", "ow.ly", "tiny.cc", "s.id", "rotf.lol"]
+CHECK_COMMON = {"google", "microsoft", "nepal", "college", "university", "hackathon", "events", "school", "global", "world", "youth", "online",
+                "students", "student", "program", "programs", "international", "community", "github", "facebook", "foundation", "institute",
+                "summer", "codes", "network", "official", "edu", "gov", "careers", "embassy", "europa", "jobs"}
+
+def check_data():
+    from urllib.parse import urlsplit
+    def split(u):
+        x = urlsplit(u if "://" in u else "https://" + u)
+        return x.netloc.lower().removeprefix("www."), (x.path or "/")
+    def base(h):
+        p = h.split(".")
+        if len(p) >= 3 and len(p[-1]) == 2 and p[-2] in ("com", "edu", "org", "gov", "net", "ac", "co", "mil"): return ".".join(p[-3:])
+        return ".".join(p[-2:])
+    official, brands, seen = [], {}, set()
+    items = [(o["link"], o["title"], f"opportunities/{o['slug']}.html") for o in OPPS if o["link"].startswith("http")]
+    items += [(it["url"], it["name"], "") for g in SOURCES for it in g["items"]]
+    for url, title, page_url in items:
+        h, path = split(url)
+        if not h or (h, path) in seen: continue
+        seen.add((h, path))
+        official.append({"h": h, "p": path if any(h == g or h.endswith("." + g) for g in CHECK_GENERIC) else "/", "t": title, "u": page_url})
+        b = base(h); lab = b.split(".")[0]
+        if b not in CHECK_GENERIC and len(lab) >= 5 and lab not in CHECK_COMMON: brands[lab] = b
+    return {"official": official, "brands": [{"l": l, "b": b} for l, b in sorted(brands.items())], "generic": CHECK_GENERIC, "short": CHECK_SHORT}
+
+def build_check():
+    examples = [
+        ("A fake 'scholarship fee' message", "Congratulations! You have been selected for the Chevening Scholarship 2027. Pay the processing fee of Rs 25,000 within 24 hours to confirm your seat. Contact our agent on WhatsApp 9812345678. Visit chevening-scholarship-nepal.com"),
+        ("A UAE free-zone college offer", "Study in Dubai! Admission open at an Ajman free zone university. 100% visa guarantee, only 5 seats left. Our consultancy processes your file in 7 days."),
+        ("A real official link", "https://www.chevening.org/scholarships/"),
+    ]
+    ex_btns = "".join(f'<button class="btn btn-ghost btn-sm" type="button" data-check-example="{e(t)}">{e(lbl)}</button>' for lbl, t in examples)
+    data = json.dumps(check_data(), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    body = page_head("Stay safe", "Is this opportunity real?",
+                     "Got a scholarship message, an internship offer, a poster or a link and not sure about it? Paste it here. We compare it with the official sites SWABUD has verified and look for the warning signs used in student scams in Nepal.",
+                     [("index.html", "Home"), ("", "Is it real?")]) + f"""
+<section class="section" style="padding-top:2rem"><div class="wrap ck-wrap">
+  <form class="form-card ck-form" id="check-form" novalidate>
+    <label class="label" for="check-text">Paste the link, message or offer</label>
+    <textarea class="input" id="check-text" rows="7" maxlength="5000" placeholder="For example: a WhatsApp message, an email, the text on a poster, or a link like https://..."></textarea>
+    <div class="ck-row"><button class="btn btn-lime" type="submit">{icon("shield")}Check it</button>
+    <span class="ck-private">{icon("lock")}Checked on your device. Nothing you paste is sent or saved.</span></div>
+    <div class="ck-examples"><span>Try an example:</span>{ex_btns}</div>
+  </form>
+  <div class="ck-result" id="check-result" aria-live="polite" hidden></div>
+  <div class="ck-signs">
+    <h2>Five signs an opportunity is fake</h2>
+    <ul class="checklist">
+      <li>{icon("check")}<span>You must pay to "reserve a seat", "process" a scholarship or "confirm your selection".</span></li>
+      <li>{icon("check")}<span>It guarantees a visa, a job or a selection.</span></li>
+      <li>{icon("check")}<span>It asks for citizenship copies, bank details, passwords or OTP codes by chat.</span></li>
+      <li>{icon("check")}<span>The only contact is a WhatsApp number or a Gmail address, or the web address only looks like the real one.</span></li>
+      <li>{icon("check")}<span>It pushes you to decide today.</span></li>
+    </ul>
+    <p class="ck-note">This checker is a guide, not proof. It can't see everything, so always confirm on the organizer's official website. Study-abroad consultancies must be licensed by Nepal's Ministry of Education, Science and Technology. <a href="career.html#scams">Read the full scam guide</a>.</p>
+  </div>
+</div></section>
+<script>window.SWABUD_CHECK = {data};</script>"""
+    return page("check.html", "Is this opportunity real? Scam checker", "Paste a scholarship message, internship offer or link to check it against verified official sites and the warning signs of student scams in Nepal.",
+                body, "check.html", scripts=("check.js",))
 
 TICK_LABEL = {"Closes": "Applications close in", "Opens": "Applications open in", "Starts": "Starts in", "Ends": "Happening now · ends in"}
 
@@ -763,6 +875,15 @@ def post_data(o):
 
 def post_button(o):
     return f'<button class="share-link share-post" type="button" data-post="{post_data(o)}">{icon("instagram")}Make a post</button>'
+
+def team_box(o):
+    """Team finder (assets/js/teams.js) on hackathon and CTF listings that haven't ended."""
+    if o["category"] not in ("hackathons", "ctf") or status_now(o) == "closed": return ""
+    return f"""<section class="tf-box" data-team-box data-slug="{o['slug']}" hidden>
+      <h2>{icon("users")}Find a team</h2>
+      <p>Need teammates, or a team to join? Post here and see who else from Nepal is taking part.</p>
+      <div data-team-out></div>
+    </section>"""
 
 def build_detail(o):
     c = CAT[o["category"]]
@@ -825,7 +946,9 @@ def build_detail(o):
       <button class="btn btn-navy btn-sm" type="button" data-plan="{post_data(o)}">{icon("list")}Make my plan</button>
       <div class="ap-out" data-plan-out hidden></div>
     </section>
+    {team_box(o)}
     <h2>Before you apply</h2>
+    <p class="check-hint">{icon("shield")}Got a message or link about this? <a href="{pre}check.html">Check if it's real</a></p>
     <ul class="checklist">
       <li>{icon("check")}<span>Open the official page and confirm the dates in Nepal time.</span></li>
       <li>{icon("check")}<span>Read the eligibility rules in full, including age and country.</span></li>
@@ -862,6 +985,7 @@ def build_detail(o):
       <div class="members-only"><dt>Cost</dt><dd>{e(o['cost'])}</dd></div>
       <div class="members-only"><dt>Benefits</dt><dd>{e(o['benefits'])}</dd></div>
       <div class="members-only"><dt>Level</dt><dd>{e(o['level'])}</dd></div>
+      {f'<div><dt>Pay</dt><dd>{"Paid (see benefits)" if pay(o) == "Paid" else "Unpaid"}</dd></div>' if pay(o) else ""}
       <div><dt>Last verified by SWABUD</dt><dd>{e(verified)}</dd></div>
     </dl>
     <div class="actions">
@@ -889,7 +1013,7 @@ def build_detail(o):
     # part of the page is for members only: tell search engines (paywalled-content markup)
     ld.append({"@context": "https://schema.org", "@type": "WebPage", "name": o["title"], "url": canonical(o), "isAccessibleForFree": False,
                "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".members-content"}})
-    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js", "planner.js"))
+    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js", "planner.js", "teams.js"))
 
 def build_ics(o):
     def ev(uid, title, s, en, desc):
@@ -1881,7 +2005,7 @@ def build_admin_data():
         json.dump({"built": NOW.isoformat(timespec="seconds"), "levels": sorted({o["level"] for o in OPPS}), "listings": OPPS}, f, ensure_ascii=False, separators=(",", ":"))
 
 if __name__ == "__main__":
-    paths = [build_home(), build_directory(), build_ended(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
+    paths = [build_home(), build_directory(), build_check(), build_ended(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
              build_submit(), build_organizers(), build_join(), build_about(), build_contact(),
              build_login(), build_signup(), build_forgot(), build_profile()]
     paths += build_legal()

@@ -163,6 +163,21 @@
       deleteSaved: function (slug) { var u = me(), d = data(u); delete d.saved[slug]; putData(u, d); return Promise.resolve(true); },
       listSubmissions: function () { return later(data(me()).submissions.slice().reverse()); },
       addSubmission: function (row) { var u = me(), d = data(u); d.submissions.push(Object.assign({ id: Date.now(), status: "pending", created_at: new Date().toISOString() }, row)); putData(u, d); return later(true); },
+      /* team finder (preview mode keeps posts in this browser) */
+      listTeams: function (slug) {
+        var all = load("swabud-demo-teams") || [];
+        return later(all.filter(function (r) { return r.slug === slug; }).reverse());
+      },
+      addTeam: function (row) {
+        var u = me(), all = load("swabud-demo-teams") || [];
+        if (all.some(function (r) { return r.slug === row.slug && r.user_id === u.id; })) return Promise.reject(fail("You already have a post for this listing. Delete it to post again."));
+        all.push(Object.assign({ id: Date.now(), user_id: u.id, created_at: new Date().toISOString() }, row)); save("swabud-demo-teams", all); return later(true);
+      },
+      deleteTeam: function (id) {
+        var u = me(), all = load("swabud-demo-teams") || [];
+        save("swabud-demo-teams", all.filter(function (r) { return !(r.id === id && r.user_id === u.id); })); return later(true);
+      },
+      myId: function () { return Promise.resolve(me().id); },
       onRecovery: function () { /* links are not used in preview mode */ }
     });
   }
@@ -286,6 +301,21 @@
       addSubmission: function (row) {
         return uid().then(function (id) { return run(function (c) { return c.from("submissions").insert(Object.assign({ user_id: id }, row)); }); });
       },
+      /* team finder (supabase/teams.sql); rejects with code "no_table" until that file has been run */
+      listTeams: function (slug) {
+        return clientP.then(function (c) {
+          return c.from("team_posts").select("id,user_id,kind,name,skills,city,note,contact,created_at").eq("slug", slug).order("created_at", { ascending: false }).limit(100);
+        }).then(function (r) {
+          if (r.error) { var e = friendly(r.error); if (/team_posts|42P01|PGRST205|schema cache/i.test((r.error.code || "") + " " + (r.error.message || ""))) e.code = "no_table"; throw e; }
+          return r.data || [];
+        });
+      },
+      addTeam: function (row) {
+        return uid().then(function (id) { return run(function (c) { return c.from("team_posts").insert(Object.assign({ user_id: id }, row)); }); })
+          .catch(function (e) { if (/duplicate|unique/i.test(e.message || "")) throw fail("You already have a post for this listing. Delete it to post again."); throw e; });
+      },
+      deleteTeam: function (id) { return run(function (c) { return c.from("team_posts").delete().eq("id", id); }); },
+      myId: function () { return uid(); },
       onRecovery: function (cb) { recoveryCbs.push(cb); if (recovered || HASH_RECOVERY) clientP.then(function () { setTimeout(cb, 0); }); }
     };
   }

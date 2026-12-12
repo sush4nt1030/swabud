@@ -233,3 +233,8 @@ Sources and learning links live in `_source/data/sources.json` and `_source/data
  #   s w a b u d 
  
  
+## Safety and access tools: scam checker, team finder, "join from" filter
+
+- **Is this real? (`check.html`, `assets/js/check.js`).** Students paste a link, message or offer. The page compares links with the official links of every listing and source (built into the page by `build.py`), flags look-alike web addresses and link shorteners, and scans the text for warning signs: fees to confirm a seat, guarantees, requests for ID or bank details, "you won", pressure, WhatsApp/Gmail-only contact, agents, UAE free-zone institutes. It runs entirely in the browser.
+- **Team finder (`assets/js/teams.js`).** On hackathon and CTF listings that haven't ended, signed-in students post "looking for a team" or "team looking for members". **Run `supabase/teams.sql` once in the Supabase SQL Editor to switch it on**; until then signed-in students see "opens soon". Only signed-in students can read posts, one post per student per listing, and admins can delete any post.
+- **Join from filter and pay labels.** Listings in Nepal get a province from their location (`place()` in `build.py`), so students can filter to their province, "Outside the Kathmandu valley" or "Online or across Nepal". Internships and fellowships get a Paid or Unpaid label only when the listing says so, with a "Paid internships" filter. Plain-language search understands phrases like "hackathon in Pokhara" or "paid internship".

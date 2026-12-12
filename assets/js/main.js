@@ -303,6 +303,7 @@
     var cards = Array.prototype.slice.call(dir.querySelectorAll(".opp-card"));
     var qIn = document.getElementById("f-q"), stIn = document.getElementById("f-status"), regIn = document.getElementById("f-region");
     var lvIn = document.getElementById("f-level"), sortIn = document.getElementById("f-sort"), freeIn = document.getElementById("f-free");
+    var placeIn = document.getElementById("f-place"), paidIn = document.getElementById("f-paid");
     var chips = Array.prototype.slice.call(document.querySelectorAll(".chip[data-cat]"));
     var countEl = document.getElementById("result-count"), emptyEl = document.getElementById("empty"), moreBtn = document.getElementById("show-more");
     var cat = "";
@@ -323,6 +324,16 @@
        category CTF, online, free, beginner-friendly and a deadline within 31 days, plus any words left over */
     var understoodEl = document.getElementById("f-understood");
     var NL = [
+      ["paid", 1, /\b(paid)\b/],
+      ["place", "outside", /\b(outside (the )?(kathmandu )?valley|outside kathmandu|out of (the )?valley)\b/],
+      ["place", "valley", /\b(kathmandu valley|in (the )?valley|kathmandu|lalitpur|bhaktapur|patan)\b/],
+      ["place", "koshi", /\b(koshi|biratnagar|dharan|itahari|jhapa|morang|sunsari|ilam|damak)\b/],
+      ["place", "madhesh", /\b(madhesh|janakpur|birgunj|dhanusha|parsa|rajbiraj|siraha|saptari)\b/],
+      ["place", "gandaki", /\b(gandaki|pokhara|kaski|gorkha|lamjung|syangja|tanahun)\b/],
+      ["place", "lumbini", /\b(lumbini|butwal|bhairahawa|rupandehi|nepalgunj|banke|dang|ghorahi|palpa|tansen)\b/],
+      ["place", "karnali", /\b(karnali|surkhet|birendranagar|jumla)\b/],
+      ["place", "sudurpashchim", /\b(sudurpashchim|sudurpaschim|far ?west|dhangadhi|kailali|mahendranagar|kanchanpur)\b/],
+      ["place", "bagmati", /\b(bagmati|chitwan|bharatpur|hetauda|makwanpur|dhulikhel|kavre|banepa)\b/],
       ["cat", "hackathons", /\b(hackathons?|hack ?fests?|competitions?|contests?|ideathons?|game ?jams?)\b/],
       ["cat", "ctf", /\b(ctfs?|capture the flag|wargames?)\b/],
       ["cat", "internships", /\b(internships?|interns?|fellowships?|fellows?|jobs?|trainee(ship)?s?)\b/],
@@ -362,6 +373,8 @@
       var bits = [];
       if (u.cat) bits.push(CAT_NAME[u.cat] || u.cat);
       if (u.region) bits.push({ nepal: "In Nepal", online: "Online", abroad: "Abroad" }[u.region]);
+      if (u.place) bits.push({ outside: "Outside the Kathmandu valley", valley: "Kathmandu valley" }[u.place] || (u.place.charAt(0).toUpperCase() + u.place.slice(1) + " Province"));
+      if (u.paid) bits.push("Paid");
       if (u.free) bits.push("Free");
       if (u.level) bits.push("Beginner-friendly");
       if (u.within !== undefined) bits.push(u.within === 0 ? "Closes today" : "Closes within " + u.within + " days");
@@ -384,6 +397,8 @@
       }
       function smartOk(d, s, card) {
         if (u.cat && d.cat !== u.cat) return false;
+        if (u.paid && d.paid !== "1") return false;
+        if (u.place && (" " + (d.place || "") + " ").indexOf(" " + u.place + " ") === -1) return false;
         if (u.region && d.region !== u.region) return false;
         if (u.free && d.free !== "1") return false;
         if (u.level && !/beginner|all levels/i.test(d.level || "")) return false;
@@ -397,7 +412,10 @@
       cards.forEach(function (card) {
         var d = card.dataset, s = card.getAttribute("data-live-status");
         /* visitors can search and pick a category; the other filters are for members */
-        var ok = (!cat || d.cat === cat) && (!q || (u.smart ? smartOk(d, s, card) : terms.every(function (w) { return has(d.search, w); }))) && (!member || (matchStatus(s, stIn.value) &&
+        /* where you can join from, and paid internships: open to everyone */
+        var pl = placeIn ? placeIn.value : "all";
+        var placeOk = pl === "all" || (" " + (d.place || "") + " ").indexOf(" " + pl + " ") !== -1;
+        var ok = placeOk && (!paidIn || !paidIn.checked || d.paid === "1") && (!cat || d.cat === cat) && (!q || (u.smart ? smartOk(d, s, card) : terms.every(function (w) { return has(d.search, w); }))) && (!member || (matchStatus(s, stIn.value) &&
           (regIn.value === "all" || d.region === regIn.value) &&
           (lvIn.value === "all" || d.level === lvIn.value) &&
           (!freeIn.checked || d.free === "1")));
@@ -433,9 +451,10 @@
     moreBtn.addEventListener("click", function () { limit += PAGE_SIZE; apply(); });
     chips.forEach(function (ch) { ch.addEventListener("click", function () { setCat(ch.dataset.cat, true); }); });
     qIn.addEventListener("input", reset);
-    [stIn, regIn, lvIn, sortIn, freeIn].forEach(function (el) { el.addEventListener("change", reset); });
+    [stIn, regIn, lvIn, sortIn, freeIn, placeIn, paidIn].forEach(function (el) { if (el) el.addEventListener("change", reset); });
     document.getElementById("f-reset").addEventListener("click", function () {
-      qIn.value = ""; stIn.value = "all"; regIn.value = "all"; lvIn.value = "all"; sortIn.value = "deadline"; freeIn.checked = false; setCat("", true);
+      qIn.value = ""; stIn.value = "all"; regIn.value = "all"; lvIn.value = "all"; sortIn.value = "deadline"; freeIn.checked = false;
+      if (placeIn) placeIn.value = "all"; if (paidIn) paidIn.checked = false; setCat("", true);
     });
     var stored = ssTake("swabud-q");
     if (stored) qIn.value = stored;
