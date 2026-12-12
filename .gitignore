@@ -1,0 +1,6 @@
+# local files that should never be published
+http.log
+*.log
+.vscode/
+__pycache__/
+.DS_Store

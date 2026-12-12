@@ -489,7 +489,7 @@ def counts():
         "open": sum(1 for o in OPPS if status_now(o) in ("open", "closing", "rolling")),
         "nepal": sum(1 for o in live if o["region"] == "nepal"),
         "free": sum(1 for o in live if o["free"]),
-        "total": len(OPPS),
+        "total": len(live),
     }
 
 # ---------------------------------------------------------------- pages
@@ -520,7 +520,7 @@ def build_home():
   <span class="board-meta">{pill(o)}<span data-countdown>{countdown(o)}</span><span>{e(o['location'].split(' (')[0].split(',')[-1].strip())}</span></span></span>
 </a></li>"""
     n = counts()
-    cat_counts = {c[0]: sum(1 for o in OPPS if o["category"] == c[0]) for c in CATS}
+    cat_counts = {c[0]: sum(1 for o in OPPS if o["category"] == c[0] and status_now(o) != "closed") for c in CATS}
     tiles = "".join(f"""<a class="cat-tile" href="opportunities.html#{cid}">
   <span class="cat-icon">{icon(ic)}</span>
   <span><h3>{e(label)}</h3><p>{e(desc)}</p></span>
@@ -528,11 +528,10 @@ def build_home():
 </a>""" for cid, label, short, desc, ic in CATS)
     visitor_perks = ["A preview of opportunities, 9 at a time", "Search and browse by category", "Live statuses and countdowns", "Summaries, eligibility and dates",
                      "Two career guides, including the scam guide", "Weekly email alerts", "Contact and partner forms"]
-    member_perks = [f"All {len(OPPS)} opportunities with every filter", "Official links, how-to-apply steps, costs and benefits", "Full deadline calendar, with a My saved dates view",
+    member_perks = [f"All {n['total']} opportunities with every filter", "Official links, how-to-apply steps, costs and benefits", "Full deadline calendar, with a My saved dates view",
                     f"All {N_SOURCES} official sources", "Learning paths with saved progress", "All 8 career guides",
                     "Save, track and checklist every application", "Deadline heads-up and what's new since your last visit", "Recommendations for your interests", "Submit opportunities and follow their review"]
-    featured = ["bsides-kathmandu-2026", "anais-2026-nepal-ai-school", "hacktoberfest-2026", "nasa-space-apps-challenge-2026", "wordcamp-nepal-2027", "ieeextreme-20"]
-    cards = "".join(card(BY_SLUG[s], "") for s in featured)
+    cards = "".join(card(o, "") for o in featured_opps())
     goals = [
         ("Land my first internship or fellowship", "Paid programmes, fellowships in Nepal and how to apply well.", [("opportunities.html#internships", "Fellowships"), ("career.html#cv", "CV guide")], "briefcase"),
         ("Get into cybersecurity", "CTFs, legal practice labs and BSides Kathmandu.", [("opportunities.html#ctf", "CTFs"), ("learn.html#security", "Security path")], "shield"),
@@ -546,13 +545,6 @@ def build_home():
   <h3>{e(t)}</h3><p>{e(p)}</p>
   <div class="goal-links">{''.join(f'<a href="{h}">{e(l)} {icon("arrow")}</a>' for h, l in links)}</div>
 </div>""" for t, p, links, ic in goals)
-    picks = [("competitions", 0), ("competitions", 1), ("cybersecurity", 0), ("jobs", 0), ("open-source", 0), ("volunteering", 0)]
-    groups = {g["id"]: g for g in SOURCES}
-    srcs = "".join(source_card(groups[g]["items"][i]) for g, i in picks)
-    tracks = "".join(f"""<a class="track-card" href="learn.html#{t['id']}">
-  <span class="cat-icon">{icon(t['icon'])}</span><h3>{e(t['title'])}</h3><p>{e(t['pitch'])}</p>
-  <span class="link-arrow">Start the path {icon("arrow")}</span>
-</a>""" for t in LEARN)
     interest = "".join(f'<label class="chip-check"><input type="checkbox" name="interests" value="{e(c[2])}"><span>{e(c[2])}</span></label>' for c in CATS)
     opts_cat = "".join(f'<option value="{c[0]}">{e(c[2])}</option>' for c in CATS)
     chips = "".join(f'<a href="opportunities.html#{c[0]}">{e(c[2])}</a>' for c in CATS[:6])
@@ -630,53 +622,6 @@ def build_home():
   <div class="cat-grid">{tiles}</div>
 </div></section>
 
-<section class="section"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Why SWABUD</p><h2>Discover. Connect. Grow.</h2><p>One promise, three parts. Everything on this site serves one of them.</p></div></div>
-  <div class="pillars">
-    <div class="pillar"><p class="pillar-word">Discover</p><h3>Find what fits you</h3><p>Opportunities from scattered posts, portals and notice boards, checked at the source and written in one clear format.</p><a class="link-arrow" href="opportunities.html">Browse opportunities {icon("arrow")}</a></div>
-    <div class="pillar"><p class="pillar-word">Connect</p><h3>Meet people who build</h3><p>Events, communities and campus ambassadors across Nepal, so no student has to figure it out alone.</p><a class="link-arrow" href="join.html">Join SWABUD {icon("arrow")}</a></div>
-    <div class="pillar"><p class="pillar-word">Grow</p><h3>Get ready to be chosen</h3><p>Free learning paths and practical career guides, so you're ready when the right opportunity opens.</p><a class="link-arrow" href="learn.html">Start learning {icon("arrow")}</a></div>
-  </div>
-</div></section>
-
-<section class="section section-alt"><div class="wrap split">
-  <div>
-    <p class="eyebrow">How SWABUD works</p>
-    <h2 style="margin-top:.6rem">Nothing goes live until the official page confirms it</h2>
-    <p style="color:var(--muted);margin-top:1rem;max-width:34rem">Social posts and forwarded images are only leads. A listing is published after we check it at the source, and it carries the date we last checked.</p>
-    <ol class="steps" style="margin-top:1.5rem;grid-template-columns:1fr">
-      <li><h3>Find the official source</h3><p>The organizer's own website, verified account or official email. A reposted poster is not a source.</p></li>
-      <li><h3>Confirm the facts</h3><p>Organizer, eligibility, dates, format, cost and the real application link.</p></li>
-      <li><h3>Publish with a check date</h3><p>Statuses then switch on their own, in Nepal time: Opens in, Open, Closing soon, Happening now and Closed. We recheck open listings every week.</p></li>
-    </ol>
-  </div>
-  <div class="callout callout-warn">
-    <h3>{icon("alert")}Five signs an opportunity is fake</h3>
-    <ul>
-      <li>You must pay to "reserve a seat" or "confirm your selection".</li>
-      <li>No official website, page or named contact can be found.</li>
-      <li>It asks for citizenship copies, bank details or passwords to apply.</li>
-      <li>It promises a guaranteed job or a prize with no clear rules.</li>
-      <li>The only source is a forwarded image or message.</li>
-    </ul>
-    <p style="margin-top:1rem"><a class="link-arrow" href="career.html#scams">Read the full scam guide {icon("arrow")}</a></p>
-  </div>
-</div></section>
-
-<section class="section"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Beyond SWABUD</p><h2>Where opportunities come from</h2><p>The official platforms we watch, so you can go straight to the source too.</p></div>
-  <a class="link-arrow" href="sources.html">All {N_SOURCES} sources {icon("arrow")}</a></div>
-  <div class="source-grid members-only">{srcs}</div>
-  {lock_card(f"{N_SOURCES} official sources, for members", "Competition platforms, CTF calendars, open-source programmes, scholarship portals and Nepal tech communities, grouped by goal.",
-             [e(g["title"]) for g in SOURCES[:4]] + ["and more"], "sources.html")}
-</div></section>
-
-<section class="section section-alt"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Learn</p><h2>Build the skills they ask for</h2><p>Free learning paths, so you're ready when the right opportunity opens.</p></div>
-  <a class="link-arrow" href="learn.html">All learning paths {icon("arrow")}</a></div>
-  <div class="track-grid">{tracks}</div>
-</div></section>
-
 <section class="section" id="alerts" style="scroll-margin-top:80px"><div class="wrap split">
   <div>
     <p class="eyebrow">Get alerts</p>
@@ -705,40 +650,6 @@ def build_home():
   <div class="partner-grid">{partner_cards()}</div>
 </div></section>
 
-<section class="section" id="contact" style="scroll-margin-top:80px"><div class="wrap split">
-  <div class="contact-copy">
-    <p class="eyebrow">Contact</p>
-    <h2 style="margin-top:.6rem">Talk to SWABUD</h2>
-    <p class="lead-muted">Questions, corrections, partnerships, or an opportunity to share. Messages from this form arrive directly at <strong>{SITE['email']}</strong>, and we reply by email.</p>
-    <ul class="contact-points">
-      <li><span class="cat-icon">{icon("mail")}</span><span><strong>Email us</strong><a href="mailto:{SITE['email']}">{SITE['email']}</a></span></li>
-      <li><span class="cat-icon">{icon("flag")}</span><span><strong>Wrong or expired listing?</strong>Use "Report a problem" at the bottom of any listing, or choose Correction here.</span></li>
-      <li><span class="cat-icon">{icon("users")}</span><span><strong>Colleges, clubs and companies</strong><a href="organizers.html#partner-form">Partner with SWABUD</a> or <a href="submit.html">submit an opportunity</a>.</span></li>
-    </ul>
-    <div class="socials socials-ink">{''.join(ext(u, icon(i) + f'<span class="visually-hidden">{nm}</span>') for nm, u, i, h in SITE["social"])}</div>
-  </div>
-  <form class="form-card" id="home-contact" data-form="contact" data-subject="Contact form (home page)" data-title-field="topic" novalidate>
-    {honeypot()}
-    <div class="form-grid">
-      <div class="field"><label for="hc-name">Name (required)</label><input class="input" id="hc-name" name="name" required maxlength="80" autocomplete="name"></div>
-      <div class="field"><label for="hc-email">Email (required)</label><input class="input" id="hc-email" name="email" type="email" required autocomplete="email"></div>
-      <div class="field full"><label for="hc-topic">Topic (required)</label><select class="input" id="hc-topic" name="topic" required>{opts(["General question", "Help with my account", "Correction to a listing", "Partnership or media", "Join the team", "Something else"], "Choose a topic")}</select></div>
-      <div class="field full"><label for="hc-msg">Message (required)</label><textarea class="input" id="hc-msg" name="message" required maxlength="2000" placeholder="How can we help?"></textarea></div>
-      {consent("hc-consent")}
-    </div>
-    <p class="error" data-form-error role="alert" hidden></p>
-    <button class="btn btn-lime" type="submit" style="margin-top:1.25rem">{icon("send")}Send message</button>
-    {form_result()}
-  </form>
-</div></section>
-
-<section class="section section-alt"><div class="wrap">
-  <div class="navy band frame"><div class="navy-pattern"></div>
-    <div style="position:relative"><p class="eyebrow">For organizers</p><h2 style="margin-top:.6rem">Running something students should know about?</h2>
-    <p>Colleges, clubs, companies and communities can list hackathons, internships, events and programmes on SWABUD for free, or partner with us to reach students across Nepal.</p></div>
-    <div class="actions" style="position:relative"><a class="btn btn-lime" href="submit.html">Submit an opportunity</a><a class="btn btn-ghost-light" href="organizers.html">Partner with us</a></div>
-  </div>
-</div></section>
 """
     org = {"@context": "https://schema.org", "@type": "Organization", "name": "SWABUD", "url": SITE["url"], "logo": SITE["url"] + "/assets/img/icon-512.png",
            "email": SITE["email"], "slogan": SITE["tagline"], "sameAs": [s[1] for s in SITE["social"]]}
@@ -747,22 +658,36 @@ def build_home():
                 "Find verified hackathons, CTFs, fellowships, scholarships, tech events, free courses and volunteering for students in Nepal, checked against official sources.",
                 body, "", "", [org, site])
 
+def featured_opps(n=6):
+    """Home page picks: open listings with a date coming up first, one per category where possible, never closed ones."""
+    dated = sorted([o for o in OPPS if status_now(o) in ("closing", "open", "upcoming", "live")], key=lambda o: (RANK[status_now(o)], key_date(o)[0] or "9999"))
+    picks, cats = [], set()
+    for o in dated:
+        if o["category"] not in cats and len(picks) < n:
+            picks.append(o); cats.add(o["category"])
+    for o in dated + [o for o in sorted_opps() if status_now(o) in ("rolling", "recurring") and o["verified"]]:
+        if o not in picks and len(picks) < n:
+            picks.append(o)
+    return picks
+
 def sorted_opps():
     return sorted(OPPS, key=lambda o: (RANK[status_now(o)], key_date(o)[0] or "9999", o["title"]))
 
 def build_directory():
     chips = '<button class="chip" type="button" data-cat="" aria-pressed="true">All</button>' + "".join(
         f'<button class="chip" type="button" data-cat="{c[0]}" aria-pressed="false">{e(c[2])}</button>' for c in CATS)
-    cards = "".join(card(o, "") for o in sorted_opps())
-    levels = sorted({o["level"] for o in OPPS})
-    lock_counts = [(c[1], sum(1 for o in OPPS if o["category"] == c[0])) for c in CATS]
-    body = page_head("Opportunities", "Every opportunity, checked at the source", f"{len(OPPS)} listings across {len(CATS)} categories, free and paid. Each one links to the organizer's own page, and statuses and countdowns update by themselves in Nepal time.",
+    live = [o for o in sorted_opps() if status_now(o) != "closed"]
+    n_ended = len(OPPS) - len(live)
+    cards = "".join(card(o, "") for o in live)
+    levels = sorted({o["level"] for o in live})
+    lock_counts = [(c[1], sum(1 for o in live if o["category"] == c[0])) for c in CATS]
+    body = page_head("Opportunities", "Every opportunity, checked at the source", f"{len(live)} listings across {len(CATS)} categories, free and paid. Each one links to the organizer's own page, and statuses and countdowns update by themselves in Nepal time.",
                      [("index.html", "Home"), ("", "Opportunities")]) + f"""
 <section class="section" style="padding-top:2rem"><div class="wrap">
   <div class="filters" role="search">
     <div class="filter-row">
       <div class="field field-search"><label for="f-q">Search</label><input class="input" id="f-q" type="search" placeholder="Try: free online CTF for beginners" autocomplete="off"></div>
-      <div class="field members-only"><label for="f-status">Status</label><select class="input" id="f-status"><option value="all">Any status</option><option value="open">Open now</option><option value="closing">Closing soon (7 days)</option><option value="live">Happening now</option><option value="upcoming">Upcoming</option><option value="closed">Closed</option></select></div>
+      <div class="field members-only"><label for="f-status">Status</label><select class="input" id="f-status"><option value="all">Any status</option><option value="open">Open now</option><option value="closing">Closing soon (7 days)</option><option value="live">Happening now</option><option value="upcoming">Upcoming</option></select></div>
       <div class="field members-only"><label for="f-region">Where</label><select class="input" id="f-region"><option value="all">Anywhere</option><option value="nepal">In Nepal</option><option value="online">Online</option><option value="abroad">Abroad</option></select></div>
       <div class="field members-only"><label for="f-level">Level</label><select class="input" id="f-level"><option value="all">Any level</option>{''.join(f'<option>{e(l)}</option>' for l in levels)}</select></div>
       <div class="field members-only"><label for="f-sort">Sort by</label><select class="input" id="f-sort"><option value="deadline">Next date</option><option value="verified">Recently verified</option><option value="az">A to Z</option></select></div>
@@ -773,10 +698,11 @@ def build_directory():
     </div>
   </div>
   <p class="understood" id="f-understood" aria-live="polite" hidden></p>
-  <div class="result-bar"><span>Showing <strong id="result-count">{len(OPPS)} opportunities</strong></span><span class="result-tools"><button class="btn btn-ghost btn-sm" type="button" data-post-roundup>{icon("instagram")}Make a deadlines post</button><button class="btn btn-ghost btn-sm" id="f-reset" type="button">Clear filters</button></span></div>
+  <div class="result-bar"><span>Showing <strong id="result-count">{len(live)} opportunities</strong></span><span class="result-tools"><button class="btn btn-ghost btn-sm" type="button" data-post-roundup>{icon("instagram")}Make a deadlines post</button><button class="btn btn-ghost btn-sm" id="f-reset" type="button">Clear filters</button></span></div>
   <div class="card-grid" id="directory">{cards}</div>
   <div class="more-row members-only"><button class="btn btn-ghost" id="show-more" type="button" hidden>{icon("plus")}<span>Show more</span></button></div>
-  {lock_card(f"See all {len(OPPS)} opportunities, free", f'<span data-lock-more>You are seeing a preview.</span> Members get every listing with filters by status, place, level and cost, plus official links, how-to-apply steps, the deadline calendar and a personal tracker.',
+  {f'<p class="ended-link"><a class="link-arrow" href="ended.html">See {n_ended} opportunities that have ended {icon("arrow")}</a></p>' if n_ended else ""}
+  {lock_card(f"See all {len(live)} opportunities, free", f'<span data-lock-more>You are seeing a preview.</span> Members get every listing with filters by status, place, level and cost, plus official links, how-to-apply steps, the deadline calendar and a personal tracker.',
              [f"{n} {lab}" for lab, n in lock_counts], "opportunities.html", "", "dir-lock")}
   <div class="empty" id="empty" hidden>
     <h3>No opportunities match these filters</h3>
@@ -785,6 +711,19 @@ def build_directory():
   </div>
 </div></section>"""
     return page("opportunities.html", "Opportunities", "Browse verified hackathons, CTFs, fellowships, scholarships, events, courses, volunteering and student programmes open to students in Nepal.", body, "opportunities.html", scripts=("data.js", "postmaker.js"))
+
+def build_ended():
+    """ended.html: listings whose dates have passed. They leave the main list but keep their pages and links."""
+    ended = sorted([o for o in OPPS if status_now(o) == "closed"], key=lambda o: o["end"] or o["start"] or o["deadline"] or "0", reverse=True)
+    cards = "".join(card(o, "") for o in ended)
+    body = page_head("Opportunities", "Opportunities that have ended",
+                     f"{len(ended)} listings whose deadline or event date has passed. Many run every year, so they are kept here for reference. For what you can apply to now, see all open opportunities.",
+                     [("index.html", "Home"), ("opportunities.html", "Opportunities"), ("", "Ended")]) + f"""
+<section class="section" style="padding-top:2rem"><div class="wrap">
+  {f'<div class="card-grid">{cards}</div>' if ended else '<div class="empty"><h3>Nothing has ended yet</h3></div>'}
+  <p class="ended-link"><a class="link-arrow" href="opportunities.html">Browse open opportunities {icon("arrow")}</a></p>
+</div></section>"""
+    return page("ended.html", "Ended opportunities", "Hackathons, scholarships, events and programmes for students in Nepal whose dates have passed, kept for reference.", body, "opportunities.html")
 
 TICK_LABEL = {"Closes": "Applications close in", "Opens": "Applications open in", "Starts": "Starts in", "Ends": "Happening now · ends in"}
 
@@ -1942,7 +1881,7 @@ def build_admin_data():
         json.dump({"built": NOW.isoformat(timespec="seconds"), "levels": sorted({o["level"] for o in OPPS}), "listings": OPPS}, f, ensure_ascii=False, separators=(",", ":"))
 
 if __name__ == "__main__":
-    paths = [build_home(), build_directory(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
+    paths = [build_home(), build_directory(), build_ended(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
              build_submit(), build_organizers(), build_join(), build_about(), build_contact(),
              build_login(), build_signup(), build_forgot(), build_profile()]
     paths += build_legal()
