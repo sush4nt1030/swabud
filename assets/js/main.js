@@ -299,7 +299,9 @@
   if (dir) {
     var PAGE_SIZE = 24, limit = PAGE_SIZE, VISITOR_LIMIT = 9;
     var lockMore = document.querySelector(".dir-lock [data-lock-more]");
-    function isMember() { return root.getAttribute("data-access") === "full"; }
+    /* with open listings (<meta name="swabud-open">) visitors get every listing and filter, like members */
+    var OPEN = !!document.querySelector('meta[name="swabud-open"]');
+    function isMember() { return OPEN || root.getAttribute("data-access") === "full"; }
     var cards = Array.prototype.slice.call(dir.querySelectorAll(".opp-card"));
     var qIn = document.getElementById("f-q"), stIn = document.getElementById("f-status"), regIn = document.getElementById("f-region");
     var lvIn = document.getElementById("f-level"), sortIn = document.getElementById("f-sort"), freeIn = document.getElementById("f-free");
@@ -576,4 +578,25 @@
   SW.renderTickers = renderTickers;
   SW.sendToInbox = sendToInbox;
   SW.lsGet = lsGet; SW.lsSet = lsSet; SW.ssSet = ssSet; SW.ssGet = ssGet; SW.ssTake = ssTake;
+
+  /* ---------- analytics events (GoatCounter, cookie-free; only runs when the script is on the page) ----------
+     Counts which listings people open on the official site, what they share and where sign-ups start,
+     so we can see what brings students in. No personal data is sent. */
+  document.addEventListener("click", function (ev) {
+    var gc = window.goatcounter;
+    if (!gc || !gc.count) return;
+    var el = ev.target.closest("a, button");
+    if (!el) return;
+    var slug = (location.pathname.match(/opportunities\/([a-z0-9-]+)/) || [])[1] || "";
+    var name = "";
+    if (el.matches(".factsheet .actions a[target=_blank]")) name = "apply/" + slug;
+    else if (el.matches(".share-row a, .share-row button")) name = "share/" + (el.textContent || "").trim().toLowerCase().replace(/[^a-z]+/g, "-").replace(/^share-on-/, "") + (slug ? "/" + slug : "");
+    else if (el.matches("[data-post-roundup]")) name = "post/roundup";
+    else if (el.matches("[data-post]")) name = "post/" + slug;
+    else if (el.matches(".week-share [data-copy]")) name = "week/copy-message";
+    else if (el.matches(".week-share a[href*='wa.me']")) name = "week/whatsapp";
+    else if (el.matches("[data-google-signin], a[href$='signup.html']")) name = "signup-start/" + (location.pathname.replace(/^\/|\.html$/g, "") || "home");
+    else if (el.matches("[data-plan]")) name = "plan/" + slug;
+    if (name) gc.count({ path: name, title: name, event: true });
+  });
 })();

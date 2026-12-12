@@ -233,3 +233,10 @@ Sources and learning links live in `_source/data/sources.json` and `_source/data
  #   s w a b u d 
  
  
+
+## Growth features: open listings, share images, This week page, visitor stats
+
+- **Open listings.** `OPEN_LISTINGS = True` in `_source/build.py` lets everyone read every listing in full: official link, how to apply, cost and benefits, every filter. A free account is for saving, reminders, the tracker, the calendar, sources, learning paths and career guides. Set it to `False` and rebuild to go back to the 9-listing member preview.
+- **Share images.** Every listing gets its own 1200×630 picture in `assets/og/<slug>.png` (title, organiser, key date in A.D. and B.S., cost and place). WhatsApp, Facebook, Messenger, LinkedIn and X show it when someone shares the link. `_source/og.py` draws them with Pillow (`pip install pillow`) and only redraws an image when what it shows changes (`assets/og/manifest.json`). Fonts are in `_source/og/` under the SIL Open Font License.
+- **This week page** (`this-week.html`, in the main menu): what closes in the next 7 days, what starts this week, what opens in the next two weeks, what was just added, and the next deadlines. It has a ready-made group message for WhatsApp, Viber, Telegram or Discord and a button that makes an Instagram post or story. It is rebuilt every night.
+- **Visitor stats.** Set `SITE["goatcounter"]` in `_source/build.py` to your GoatCounter code (free sign-up at goatcounter.com) and rebuild. GoatCounter uses no cookies and collects no personal data. Besides page views it counts clicks to official pages (`apply/<slug>`), shares, posts made, group messages copied and where sign-ups start.
