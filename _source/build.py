@@ -4,7 +4,7 @@
 Usage (from the site folder):  python3 _source/build.py
 Edit opportunities in _source/data/opportunities.json, then run this again.
 """
-import json, os, datetime, calendar
+import json, os, datetime, calendar, re, hashlib, base64
 from html import escape as e
 from urllib.parse import quote
 
@@ -389,10 +389,25 @@ def footer(pre):
 </html>
 """
 
+# Security rules. GitHub Pages ignores the _headers file, so each page carries its own Content-Security-Policy.
+# Inline data scripts (window.SWABUD_... = {...}) are allowed by their exact SHA-256 fingerprint, nothing else inline runs.
+# frame-ancestors can't be set this way; theme.js refuses to show a page inside another site's frame instead.
+CSP = ("default-src 'self'; script-src 'self' https://cdn.jsdelivr.net{hashes}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; "
+       "connect-src 'self' https://formsubmit.co https://*.supabase.co wss://*.supabase.co; base-uri 'self'; "
+       "form-action 'self' https://formsubmit.co; object-src 'none'; upgrade-insecure-requests")
+
+def security_meta(html):
+    inline = re.findall(r"<script>(.*?)</script>", html, re.S)
+    hashes = "".join(" 'sha256-" + base64.b64encode(hashlib.sha256(x.encode("utf-8")).digest()).decode() + "'" for x in inline)
+    return (f'<meta http-equiv="Content-Security-Policy" content="{CSP.format(hashes=hashes)}">\n'
+            '<meta name="referrer" content="strict-origin-when-cross-origin">\n')
+
 def page(path, title, desc, body, active="", pre="", jsonld=None, noindex=False, page_id="", scripts=()):
     extra = "".join(f'<script src="{pre}assets/js/{s}?v={VER}" defer></script>\n' for s in scripts)
     html = (head(title, desc, path, pre, jsonld, noindex, page_id) + header(active, pre) + f'<main id="main">{body}</main>'
             + footer(pre).replace("{extra_js}", extra))
+    html = html.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n' + security_meta(html), 1)
     out = os.path.join(ROOT, path)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:

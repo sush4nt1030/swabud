@@ -480,6 +480,8 @@
           return r.text().then(function (t) {
             var e = fail(r.status === 429 ? "Too many requests. Try again in a minute." : "We couldn't save that. Try again in a moment.");
             if (r.status === 404 || /PGRST202|PGRST205|42P01|42883|schema cache/i.test(t)) e.code = "no_table";
+            var busy = /swabud_busy: ([^"\\]+)/.exec(t);
+            if (busy) { e.message = busy[1]; e.code = "busy"; }
             throw e;
           });
         }, function () { throw fail("You seem to be offline. Try again when you're connected."); });

@@ -1,5 +1,14 @@
 /* Runs before the page paints: applies the saved light/dark theme and the visitor or member view,
    so logged-in members never see a flash of locked content. auth.js confirms the account right after. */
+/* Never show SWABUD inside another website's frame (protects logins and the admin panel from click-tricks). */
+(function () {
+  if (window.top === window.self) return;
+  var same = false;
+  try { same = window.top.location.origin === location.origin; } catch (e) { same = false; }
+  if (same) return;
+  document.documentElement.style.display = "none";
+  try { window.top.location.replace(location.href); } catch (e) { /* sandboxed frame: stays hidden */ }
+})();
 (function () {
   var d = document.documentElement, cached = null;
   try {
