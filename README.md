@@ -256,3 +256,17 @@ A free public page for each student: `passport.html?u=<handle>` (short link `swa
 - **Badges** (12) are calculated from the achievements, so nobody can switch one on by hand.
 - **Verification:** the admin panel's **Passport proofs** tab lists every proof. Open it and check that the event is real, the result matches, and the name is the student's, then click **Verify** (adds "Verified by SWABUD") or **Not verified** (hides the entry and shows the student your reason). Entries can't be edited after they're added, so a tick always matches the details that were checked.
 - **Privacy:** the public page reads only through `passport_public()`. It never returns emails, account ids or proof links, private passports return nothing, and every Passport page tells search engines not to list it.
+
+## Members & activity: who uses SWABUD and what they do
+
+`admin.html#members` (code: `assets/js/admin-insights.js`) shows, for admins only:
+
+- totals: members, active members, visitors, saves and applications, Passports, proofs and submissions waiting, team posts, map requests and poster scans;
+- visitors and new members per day for the last 30 days;
+- a live activity feed (sign-ups, saves, tracker stages, submissions, Passport entries and proofs, team posts, map requests);
+- most visited pages, most saved listings, where visitors come from, devices, and members' colleges, cities and interests;
+- a searchable, sortable member list with CSV download, and a page per member (`#member=<id>`) with their profile, tracker, Passport, submissions and the pages they visited.
+
+Page visits are recorded first-party by `assets/js/auth.js` into the `page_views` table: page, referring site, device type, time and a random visitor code. No IP address or location. Browsers sending Do Not Track or Global Privacy Control are skipped, and the admin panel itself is never counted.
+
+**Setup:** run `supabase/insights.sql` once in the Supabase SQL Editor (after `run-all-new.sql`). The reports are database functions that check `public.is_admin()`, so only accounts in `public.admins` can read them. Visit records older than 13 months can be removed with `select public.admin_prune_page_views();`.

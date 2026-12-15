@@ -211,6 +211,7 @@
       tab("list", icon("list") + "All listings", ' <span class="adm-count">' + entries().length + "</span>") +
       tab("new", icon("plus") + "Add opportunity", "", "adm-add") +
       tab("subs", icon("send") + "Submissions", ' <span class="adm-count' + (pend ? " hot" : "") + '">' + pend + "</span>") +
+      tab("members", icon("users") + "Members & activity") +
       tab("proofs", icon("check") + "Passport proofs", ' <span class="adm-count' + (pendProofs() ? " hot" : "") + '">' + pendProofs() + "</span>") +
       tab("publish", icon("spark") + "Publishing") +
       '</nav><div class="adm-who">' + (S.store && S.store.demo ? '<span class="adm-mode">Preview mode · saved in this browser</span>' : "") +
@@ -756,6 +757,16 @@
     });
   }
 
+  /* ---------- helpers for extra admin sections (assets/js/admin-insights.js) ---------- */
+  SW.adminKit = {
+    shell: shell, esc: esc, icon: icon, when: when, fdate: fdate, stamp: stamp, toast: toast, modal: modal, errText: errText, isSetupError: isSetupError, base: BASE, go: go,
+    title: function (slug) {
+      var e = find(slug); if (e) return e.d.title;
+      var st = S.statics.filter(function (o) { return o.slug === slug; })[0]; return st ? st.title : slug;
+    },
+    listingURL: function (slug) { return BASE + (S.statics.some(function (o) { return o.slug === slug; }) ? "opportunities/" + encodeURIComponent(slug) + ".html" : "listing.html?id=" + encodeURIComponent(slug)); }
+  };
+
   /* ---------- routing and clicks ---------- */
   function render() {
     var r = route();
@@ -763,6 +774,8 @@
     if (r.indexOf("edit=") === 0) { edit(decodeURIComponent(r.slice(5))); return; }
     if (r === "subs") { subsView(); return; }
     if (r === "proofs") { proofsView(); return; }
+    var ext = SW.adminViews || {};
+    for (var k in ext) { if (r === k || r.indexOf(k + "=") === 0) { ext[k](r.slice(k.length + 1)); return; } }
     if (r === "publish") { publishView(); return; }
     listView();
   }

@@ -442,7 +442,7 @@
      Supabase: supabase/demand.sql. Preview mode: kept in this browser. Rejects with code "no_table" until the SQL has been run. */
   function PublicApi() {
     if (MODE === "demo") {
-      var K = { demand_requests: "swabud-demo-demand", poster_scans: "swabud-demo-scans" };
+      var K = { demand_requests: "swabud-demo-demand", poster_scans: "swabud-demo-scans", page_views: "swabud-demo-views" };
       var rows = function (t) { try { return JSON.parse(lsGet(K[t])) || []; } catch (e) { return []; } };
       var tally = function (list, keys) {
         var m = {}; list.forEach(function (r) { var k = keys.map(function (x) { return r[x]; }).join("|"); m[k] = (m[k] || 0) + 1; });
@@ -742,6 +742,29 @@
   function disableForms() {
     each(".auth-card form button, .auth-card form input, .auth-card [data-google-signin]", function (el) { el.disabled = true; });
   }
+
+  /* ---------- page visits (supabase/insights.sql) ----------
+     One row per page opened: the path, the site the visitor came from, phone/tablet/desktop, a random id kept in this
+     browser, and the account id when logged in. No IP address or location. Skipped for "Do Not Track", automated
+     browsers and the admin panel. Counting is best effort and never gets in the way of the page. */
+  (function () {
+    if (!SW.auth.pub || PAGE === "admin" || navigator.webdriver) return;
+    if (navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl) return;
+    var vid = lsGet("swabud-vid");
+    if (!vid || !/^[a-z0-9]{8,32}$/.test(vid)) { vid = (Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/[^a-z0-9]/g, "").slice(0, 20); lsSet("swabud-vid", vid); }
+    var ua = navigator.userAgent || "";
+    var device = /iPad|Tablet|PlayBook|Silk|(Android(?!.*Mobile))/i.test(ua) ? "tablet" : (/Mobi|iPhone|iPod|Android/i.test(ua) ? "mobile" : "desktop");
+    var ref = "";
+    try { var r = document.referrer ? new URL(document.referrer) : null; if (r && r.host !== location.host) ref = r.host.replace(/^www\./, "").slice(0, 100); } catch (e) { /* ignore */ }
+    var row = { visitor: vid, path: (location.pathname || "/").slice(0, 200), ref_host: ref, device: device };
+    SW.auth.ready.then(function (ctx) {
+      var b = ctx && ctx.backend, u = ctx && ctx.user;
+      if (b && u && b.client && MODE === "supabase") {
+        return b.client().then(function (c) { return c.from("page_views").insert(Object.assign({ user_id: u.id }, row)); });
+      }
+      return SW.auth.pub.insert("page_views", Object.assign(MODE === "demo" && u ? { user_id: u.id } : {}, row));
+    }).catch(function () { /* counting is best effort */ });
+  })();
 
   /* ---------- start ---------- */
   function showModeNotes() {
