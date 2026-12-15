@@ -31,7 +31,7 @@
   var MODES = ["Online", "In person", "Online or in person"];
   var LEVELS = ["All levels", "Beginner-friendly", "Beginner to intermediate", "Intermediate", "Advanced"];
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var S = { store: null, rows: [], statics: [], built: "", levels: LEVELS.slice(), subs: [], subsError: "", filter: { q: "", cat: "", show: "all" }, limit: 50, form: null, dirty: false, busy: false };
+  var S = { store: null, rows: [], statics: [], built: "", levels: LEVELS.slice(), subs: [], subsError: "", proofs: [], proofsError: "", filter: { q: "", cat: "", show: "all" }, limit: 50, form: null, dirty: false, busy: false };
 
   /* ---------- helpers ---------- */
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -67,7 +67,19 @@
       save: function (row) { return c.from("opportunities").upsert(row, { onConflict: "slug" }).select().single().then(check); },
       remove: function (slug) { return c.from("opportunities").delete().eq("slug", slug).then(check); },
       subs: function () { return c.from("submissions").select("*").order("created_at", { ascending: false }).then(check); },
-      updateSub: function (id, f) { return c.from("submissions").update(f).eq("id", id).select().single().then(check); }
+      updateSub: function (id, f) { return c.from("submissions").update(f).eq("id", id).select().single().then(check); },
+      /* Passport proofs (supabase/passport.sql) */
+      proofs: function () {
+        return c.from("passport_entries").select("*").neq("status", "self").order("created_at", { ascending: false }).limit(200).then(check).then(function (rows) {
+          var ids = (rows || []).map(function (r) { return r.user_id; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+          if (!ids.length) return [];
+          return c.from("passports").select("user_id,handle,name,is_public").in("user_id", ids).then(check).then(function (ps) {
+            var by = {}; (ps || []).forEach(function (p) { by[p.user_id] = p; });
+            return rows.map(function (r) { return Object.assign({ who: by[r.user_id] || null }, r); });
+          });
+        });
+      },
+      updateEntry: function (id, f) { return c.from("passport_entries").update(f).eq("id", id).select().single().then(check); }
     };
   }
   function DemoStore() {
@@ -98,6 +110,18 @@
           var d = key && JSON.parse(lsGet(key) || "null");
           if (d && d.submissions) { d.submissions.forEach(function (s) { if (s.id === id) Object.assign(s, f); }); lsSet(key, JSON.stringify(d)); }
         } catch (e) { /* ignore */ }
+        return Promise.resolve(null);
+      },
+      proofs: function () {
+        var ents = [], ps = {};
+        try { ents = JSON.parse(lsGet("swabud-demo-pentries") || "[]"); ps = JSON.parse(lsGet("swabud-demo-passports") || "{}"); } catch (e) { /* empty */ }
+        return Promise.resolve(ents.filter(function (r) { return r.status !== "self"; }).map(function (r) { return Object.assign({ who: ps[r.user_id] || null }, r); })
+          .sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); }));
+      },
+      updateEntry: function (id, f) {
+        var ents = []; try { ents = JSON.parse(lsGet("swabud-demo-pentries") || "[]"); } catch (e) { /* empty */ }
+        ents.forEach(function (r) { if (r.id === id) Object.assign(r, f, { reviewed_at: new Date().toISOString() }); });
+        lsSet("swabud-demo-pentries", JSON.stringify(ents));
         return Promise.resolve(null);
       }
     };
@@ -175,6 +199,7 @@
 
   /* ---------- shell ---------- */
   function pending() { return S.subs.filter(function (s) { return s.status === "pending"; }).length; }
+  function pendProofs() { return S.proofs.filter(function (s) { return s.status === "pending"; }).length; }
   function route() { var h = (location.hash || "").replace(/^#/, ""); return h || "list"; }
   function go(h) { if (location.hash !== "#" + h) location.hash = h; else render(); }
   function shell(active, body) {
@@ -186,6 +211,7 @@
       tab("list", icon("list") + "All listings", ' <span class="adm-count">' + entries().length + "</span>") +
       tab("new", icon("plus") + "Add opportunity", "", "adm-add") +
       tab("subs", icon("send") + "Submissions", ' <span class="adm-count' + (pend ? " hot" : "") + '">' + pend + "</span>") +
+      tab("proofs", icon("check") + "Passport proofs", ' <span class="adm-count' + (pendProofs() ? " hot" : "") + '">' + pendProofs() + "</span>") +
       tab("publish", icon("spark") + "Publishing") +
       '</nav><div class="adm-who">' + (S.store && S.store.demo ? '<span class="adm-mode">Preview mode · saved in this browser</span>' : "") +
       "<span>" + esc(A.user && A.user.email) + '</span><a href="' + BASE + 'opportunities.html" target="_blank" rel="noopener">View site ' + icon("external") + "</a></div></div>" + body;
@@ -627,6 +653,48 @@
     }).catch(function (e) { toast(errText(e)); });
   }
 
+  /* ---------- Passport proofs ---------- */
+  var RESULT = { participated: "Took part", finalist: "Finalist", winner: "Winner", selected: "Selected", completed: "Completed", volunteered: "Volunteered", organized: "Organized" };
+  function proofsView() {
+    var list = S.proofs.slice().sort(function (a, b) { return (a.status === "pending" ? 0 : 1) - (b.status === "pending" ? 0 : 1) || String(b.created_at).localeCompare(String(a.created_at)); });
+    var badge = { pending: ["b-draft", "To check"], verified: ["b-new", "Verified"], rejected: ["b-removed", "Not verified"] };
+    var dd = function (k, v) { return v ? "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>" : ""; };
+    var cards = list.map(function (r) {
+      var b = badge[r.status] || badge.pending, who = r.who || {};
+      var page = who.handle ? BASE + "passport.html?u=" + encodeURIComponent(who.handle) : "";
+      var listing = r.slug ? (find(r.slug) ? '<a href="' + BASE + "opportunities/" + encodeURIComponent(r.slug) + '.html" target="_blank" rel="noopener">' + esc(r.slug) + "</a>" : esc(r.slug)) : "";
+      var proof = /^https:\/\//i.test(r.proof_url || "") ? '<a href="' + esc(r.proof_url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.proof_url) + "</a>" : "";
+      return '<article class="adm-sub" data-proof="' + esc(r.id) + '"><header><div><h3>' + esc(r.title) + '</h3><p style="color:var(--muted);font-size:.9rem;margin-top:.2rem">' +
+        esc(who.name || "Student") + (who.handle ? " · @" + esc(who.handle) + (who.is_public ? "" : " (private)") : "") + " · sent " + esc(when(r.created_at)) + "</p></div>" +
+        '<span class="adm-badge ' + b[0] + '">' + b[1] + "</span></header><dl>" +
+        dd("Result", esc(RESULT[r.result] || r.result)) + dd("Category", esc(r.category)) + dd("When", esc(fdate(r.happened_on))) + dd("Organizer", esc(r.organizer)) +
+        dd("SWABUD listing", listing) + dd("Proof", proof) + dd("Their note", esc(r.note)) + dd("Review note", esc(r.review_note)) +
+        (page && who.is_public ? dd("Passport", '<a href="' + esc(page) + '" target="_blank" rel="noopener">Open their page</a>') : "") + "</dl>" +
+        '<div class="adm-actions">' +
+        (r.status === "pending" ? '<button class="adm-btn primary" type="button" data-proof-ok="' + esc(r.id) + '">' + icon("check") + "Verify</button>" +
+          '<button class="adm-btn danger" type="button" data-proof-no="' + esc(r.id) + '">' + icon("close") + "Not verified</button>" :
+          '<button class="adm-btn" type="button" data-proof-back="' + esc(r.id) + '">Move back to check</button>') + "</div></article>";
+    }).join("");
+    shell("proofs", (S.proofsError ? '<div class="adm-warn" style="margin-bottom:1rem">' + S.proofsError + "</div>" : "") +
+      '<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start;margin-bottom:1rem"><p style="color:var(--muted);max-width:46rem">' +
+      "Students send a proof link with an achievement on their Passport. Open the proof and check three things: the event is real, the result matches, and the name on it is the student's. " +
+      "<strong>Verify</strong> adds the \"Verified by SWABUD\" tick to their public page. <strong>Not verified</strong> hides the entry and shows them your reason.</p>" +
+      '<button class="btn btn-ghost btn-sm" type="button" data-proofs-refresh>' + icon("clock") + "Check for new</button></div>" +
+      (cards ? '<div class="adm-subs">' + cards + "</div>" : '<div class="adm-list"><div class="adm-empty">No proofs sent yet.</div></div>'));
+  }
+  function proofById(id) { return S.proofs.filter(function (r) { return String(r.id) === String(id); })[0]; }
+  function updateProof(id, f, msg) {
+    var r = proofById(id);
+    S.store.updateEntry(r.id, f).then(function () { Object.assign(r, f); toast(msg); proofsView(); }).catch(function (e) { toast(errText(e)); });
+  }
+  function loadProofs() {
+    if (!S.store.proofs) return Promise.resolve();
+    return S.store.proofs().then(function (r) { S.proofs = r || []; S.proofsError = ""; }).catch(function (e) {
+      S.proofs = [];
+      S.proofsError = isSetupError(e) ? "Passports aren't switched on yet. Run <code>supabase/passport.sql</code> in the Supabase SQL Editor, then reload this page." : "Proofs couldn't load: " + esc(errText(e));
+    });
+  }
+
   /* ---------- publishing ---------- */
   function publishView() {
     var built = Date.parse(S.built) || 0, staticSlugs = {};
@@ -694,6 +762,7 @@
     if (r === "new") { var f = blank(); f.isNew = true; f.origin = "new"; editorView(f); return; }
     if (r.indexOf("edit=") === 0) { edit(decodeURIComponent(r.slice(5))); return; }
     if (r === "subs") { subsView(); return; }
+    if (r === "proofs") { proofsView(); return; }
     if (r === "publish") { publishView(); return; }
     listView();
   }
@@ -710,8 +779,19 @@
   });
   window.addEventListener("beforeunload", function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
   app.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-edit],[data-dup],[data-remove],[data-restore],[data-delete],[data-more],[data-sub-create],[data-sub-mark],[data-sub-decline],[data-sub-reopen],[data-reload],[data-signout],[data-subs-refresh]");
+    var b = e.target.closest("[data-edit],[data-dup],[data-remove],[data-restore],[data-delete],[data-more],[data-sub-create],[data-sub-mark],[data-sub-decline],[data-sub-reopen],[data-reload],[data-signout],[data-subs-refresh],[data-proofs-refresh],[data-proof-ok],[data-proof-no],[data-proof-back]");
     if (!b) return;
+    if (b.hasAttribute("data-proofs-refresh")) { b.disabled = true; loadProofs().then(function () { toast("Proofs updated"); proofsView(); }); return; }
+    if (b.hasAttribute("data-proof-ok")) { updateProof(b.getAttribute("data-proof-ok"), { status: "verified", review_note: null }, "Verified"); return; }
+    if (b.hasAttribute("data-proof-back")) { updateProof(b.getAttribute("data-proof-back"), { status: "pending", review_note: null }, "Moved back to check"); return; }
+    if (b.hasAttribute("data-proof-no")) {
+      var pid = b.getAttribute("data-proof-no");
+      var pm = modal('<div class="adm-dialog" role="dialog" aria-modal="true"><h2>Mark as not verified?</h2><p>The entry is hidden from their public page. They see your reason in their profile and can add it again with a better proof.</p>' +
+        '<textarea class="input" id="proof-note" rows="3" maxlength="300" placeholder="For example: the link asks for permission to open, or the name on the certificate is different."></textarea>' +
+        '<div class="gate-actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-navy" type="button" data-ok>Not verified</button></div></div>');
+      pm.querySelector("[data-ok]").addEventListener("click", function () { var n = pm.querySelector("#proof-note").value.trim(); pm.close(); updateProof(pid, { status: "rejected", review_note: n || null }, "Marked as not verified"); });
+      return;
+    }
     if (b.hasAttribute("data-subs-refresh")) {
       b.disabled = true;
       S.store.subs(true).then(function (r) { S.subs = r || []; S.subsError = ""; toast("Submissions updated"); subsView(); })
@@ -754,7 +834,8 @@
     return Promise.all([
       S.store.list().then(function (r) { S.rows = r || []; }),
       loadStatics(),
-      S.store.subs().then(function (r) { S.subs = r || []; }).catch(function (e) { S.subs = []; S.subsError = "Submissions couldn't load: " + errText(e); })
+      S.store.subs().then(function (r) { S.subs = r || []; }).catch(function (e) { S.subs = []; S.subsError = "Submissions couldn't load: " + errText(e); }),
+      loadProofs()
     ]).then(render);
   }
   A.ready.then(function () {

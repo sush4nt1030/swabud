@@ -29,7 +29,7 @@
   function toast(m) { if (SW.toast) SW.toast(m); }
 
   /* ---------- tabs ---------- */
-  var TABS = ["overview", "saved", "submit", "settings"];
+  var TABS = ["overview", "saved", "passport", "submit", "settings"];
   function showTab(name, focus) {
     if (TABS.indexOf(name) === -1) name = "overview";
     each("[data-tab]", function (t) {

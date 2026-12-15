@@ -177,6 +177,28 @@
         var u = me(), all = load("swabud-demo-teams") || [];
         save("swabud-demo-teams", all.filter(function (r) { return !(r.id === id && r.user_id === u.id); })); return later(true);
       },
+      /* Passport (supabase/passport.sql), kept in this browser in preview mode */
+      getPassport: function () { var all = load("swabud-demo-passports", {}); return later(all[me().id] || null); },
+      savePassport: function (f) {
+        var u = me(), all = load("swabud-demo-passports", {});
+        var taken = Object.keys(all).some(function (k) { return k !== u.id && all[k].handle === f.handle; });
+        if (taken) return Promise.reject(fail("That handle is already taken. Try another one.", "taken"));
+        all[u.id] = Object.assign({ created_at: new Date().toISOString() }, all[u.id] || {}, f, { user_id: u.id, updated_at: new Date().toISOString() });
+        save("swabud-demo-passports", all); return later(all[u.id]);
+      },
+      listEntries: function () {
+        var id = me().id;
+        return later((load("swabud-demo-pentries", []) || []).filter(function (r) { return r.user_id === id; }));
+      },
+      addEntry: function (row) {
+        var u = me(), all = load("swabud-demo-pentries", []) || [];
+        if (all.filter(function (r) { return r.user_id === u.id; }).length >= 100) return Promise.reject(fail("A passport can hold up to 100 entries."));
+        var out = Object.assign({}, row, { id: Date.now(), user_id: u.id, status: row.proof_url ? "pending" : "self", review_note: null, reviewed_at: null, created_at: new Date().toISOString() });
+        all.push(out); save("swabud-demo-pentries", all); return later(out);
+      },
+      deleteEntry: function (id) {
+        var u = me(); save("swabud-demo-pentries", (load("swabud-demo-pentries", []) || []).filter(function (r) { return !(r.id === id && r.user_id === u.id); })); return later(true);
+      },
       myId: function () { return Promise.resolve(me().id); },
       onRecovery: function () { /* links are not used in preview mode */ }
     });
@@ -221,6 +243,15 @@
       return clientP.then(function (c) { return c.auth.getSession(); }).then(function (r) {
         var s = r.data && r.data.session; if (!s) throw fail("Please log in again."); uidCache = s.user.id; return uidCache;
       });
+    }
+    function passportErr(e) {
+      var m = (e && (e.code || "") + " " + (e.message || "")) || "";
+      if (/passports|passport_entries|42P01|PGRST205|schema cache/i.test(m) && !/violates|duplicate/i.test(m)) { var x = fail("The Passport isn't switched on yet.", "no_table"); throw x; }
+      if (/duplicate|unique|23505/i.test(m)) throw fail("That handle is already taken. Try another one.", "taken");
+      if (/handle_reserved/i.test(m)) throw fail("That handle is reserved. Try another one.", "taken");
+      if (/passports_handle_check/i.test(m)) throw fail("Use 3 to 30 lowercase letters, numbers and single hyphens for your handle.");
+      if (/more than a month in the future|up to 100 entries/i.test(m)) throw fail(e.message.replace(/^.*?(The date|A passport)/, "$1"));
+      throw e;
     }
     var redirectProfile = BASE + "profile.html";
     return {
@@ -315,6 +346,25 @@
           .catch(function (e) { if (/duplicate|unique/i.test(e.message || "")) throw fail("You already have a post for this listing. Delete it to post again."); throw e; });
       },
       deleteTeam: function (id) { return run(function (c) { return c.from("team_posts").delete().eq("id", id); }); },
+      /* Passport (supabase/passport.sql); rejects with code "no_table" until that file has been run */
+      getPassport: function () {
+        return uid().then(function (id) { return run(function (c) { return c.from("passports").select("*").eq("user_id", id).maybeSingle(); }); })
+          .then(function (r) { return r.data || null; }).catch(passportErr);
+      },
+      savePassport: function (f) {
+        return uid().then(function (id) {
+          var row = Object.assign({ user_id: id, updated_at: new Date().toISOString() }, f);
+          return run(function (c) { return c.from("passports").upsert(row, { onConflict: "user_id" }).select().single(); });
+        }).then(function (r) { return r.data; }).catch(passportErr);
+      },
+      listEntries: function () {
+        return run(function (c) { return c.from("passport_entries").select("*").order("happened_on", { ascending: false }); }).then(function (r) { return r.data || []; }).catch(passportErr);
+      },
+      addEntry: function (row) {
+        return uid().then(function (id) { return run(function (c) { return c.from("passport_entries").insert(Object.assign({ user_id: id }, row)).select().single(); }); })
+          .then(function (r) { return r.data; }).catch(passportErr);
+      },
+      deleteEntry: function (id) { return run(function (c) { return c.from("passport_entries").delete().eq("id", id); }).catch(passportErr); },
       myId: function () { return uid(); },
       onRecovery: function (cb) { recoveryCbs.push(cb); if (recovered || HASH_RECOVERY) clientP.then(function () { setTimeout(cb, 0); }); }
     };
@@ -401,9 +451,20 @@
       return {
         mode: "demo",
         insert: function (t, row) { var all = rows(t); all.push(Object.assign({ created_at: new Date().toISOString() }, row)); lsSet(K[t], JSON.stringify(all.slice(-500))); return Promise.resolve(true); },
-        rpc: function (fn) {
+        rpc: function (fn, args) {
           if (fn === "demand_summary") return Promise.resolve(tally(rows("demand_requests"), ["province", "category", "paid_only"]));
           if (fn === "poster_leaderboard") return Promise.resolve(tally(rows("poster_scans"), ["src"]).sort(function (a, b) { return b.n - a.n; }).slice(0, 20));
+          if (fn === "passport_public") {
+            var all = {}, ents = [];
+            try { all = JSON.parse(lsGet("swabud-demo-passports")) || {}; ents = JSON.parse(lsGet("swabud-demo-pentries")) || []; } catch (e) { /* empty */ }
+            var h = String((args && args.p_handle) || "").toLowerCase(), p = null;
+            Object.keys(all).forEach(function (k) { if (all[k].handle === h && all[k].is_public) p = all[k]; });
+            if (!p) return Promise.resolve(null);
+            var mine = ents.filter(function (r) { return r.user_id === p.user_id && r.status !== "rejected"; }).map(function (r) {
+              return { slug: r.slug || null, title: r.title, category: r.category, organizer: r.organizer || "", result: r.result, happened_on: r.happened_on, note: r.note || "", verified: r.status === "verified", reviewed_at: r.reviewed_at || null };
+            }).sort(function (a, b) { return String(b.happened_on).localeCompare(String(a.happened_on)); });
+            return Promise.resolve({ handle: p.handle, name: p.name, headline: p.headline || "", college: p.college || "", city: p.city || "", province: p.province || "", bio: p.bio || "", links: p.links || [], since: p.created_at, entries: mine });
+          }
           return Promise.resolve([]);
         }
       };
@@ -423,7 +484,7 @@
           });
         }, function () { throw fail("You seem to be offline. Try again when you're connected."); });
     }
-    return { mode: "supabase", insert: function (t, row) { return call(t, row); }, rpc: function (fn) { return call("rpc/" + fn, {}); } };
+    return { mode: "supabase", insert: function (t, row) { return call(t, row); }, rpc: function (fn, args) { return call("rpc/" + fn, args || {}); } };
   }
 
   /* ---------- public API for profile.js ---------- */

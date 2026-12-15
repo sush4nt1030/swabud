@@ -1,6 +1,9 @@
 /* SWABUD site script: theme switch, live statuses and countdowns, directory filters, saved listings, copy buttons, forms. */
 (function () {
   "use strict";
+  /* Short Passport links: swabud.tech/u/<handle> has no page of its own, so the 404 page sends it on to passport.html?u=<handle> */
+  var short = /^\/u\/([a-z0-9-]{3,30})\/?$/i.exec(location.pathname);
+  if (short) { location.replace("/passport.html?u=" + short[1].toLowerCase()); return; }
 
   /* Every form on the site is delivered to this inbox through FormSubmit.
      The first submission sends an activation email to info@swabud.tech: click "Activate Form" once.

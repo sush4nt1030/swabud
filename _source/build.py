@@ -336,6 +336,7 @@ def footer(pre):
           <li><a href="{pre}opportunities.html#ctf">CTFs</a></li>
           <li><a href="{pre}opportunities.html#scholarships">Scholarships</a></li>
           <li><a href="{pre}tools.html">Student tools</a></li>
+          <li><a href="{pre}passport.html">SWABUD Passport</a></li>
           <li><a href="{pre}calendar.html">Deadline calendar</a>{LOCK_TAG}</li>
           <li><a href="{pre}sources.html">Opportunity sources</a>{LOCK_TAG}</li>
           <li><a href="{pre}learn.html">Learning paths</a>{LOCK_TAG}</li>
@@ -677,6 +678,8 @@ def build_home():
   {nepal_map(compact=True)}
 </div></section>
 
+{passport_promo()}
+
 <section class="section section-alt tools-home"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">New · free student tools</p><h2>Problems every student in Nepal knows. Tools that fix them.</h2><p>Check if an offer is a scam, check a consultancy's bill against official fees, ask for opportunities in your province, and put SWABUD on your college notice board.</p></div>
   <a class="link-arrow" href="tools.html">All student tools {icon("arrow")}</a></div>
@@ -953,6 +956,77 @@ def tool_cards(pre=""):
   <span class="tool-body"><strong>{t}</strong><span>{p}</span></span>
   <span class="link-arrow">{c} {icon("arrow")}</span>
 </a>""" for h, ic, t, p, c in tools)
+
+def passport_promo():
+    """Home page band for the SWABUD Passport, with a small illustrative card (clearly an example)."""
+    pts = [("trophy", "Add hackathons, CTFs, scholarships, courses and volunteering"),
+           ("check", "Send proof and get a <strong>Verified by SWABUD</strong> tick"),
+           ("spark", "Earn badges, and share a story image with your QR code")]
+    li = "".join(f"<li>{icon(i)}<span>{t}</span></li>" for i, t in pts)
+    return f"""<section class="navy pp-promo"><div class="navy-pattern"></div><div class="wrap pp-promo-grid">
+  <div>
+    <p class="eyebrow">New · free for every student</p>
+    <h2>Your SWABUD Passport</h2>
+    <p class="pp-promo-lead">One link that shows everything you've done. Put it on your CV, your LinkedIn and every application.</p>
+    <ul class="pp-promo-list">{li}</ul>
+    <div class="pp-promo-cta"><a class="btn btn-lime" href="profile.html#passport">{icon("spark")}Create my Passport</a><a class="btn btn-ghost-light" href="passport.html">See how it works</a></div>
+  </div>
+  <div class="pp-mock" aria-hidden="true">
+    <span class="pp-mock-tag">Example</span>
+    <div class="pp-mock-head"><span class="pp-avatar">ES</span><div><b>Example Student</b><small>BIT student · Butwal</small></div></div>
+    <div class="pp-mock-stats"><span><b>7</b>achievements</span><span><b>3</b>verified</span><span><b>5</b>badges</span></div>
+    <ul class="pp-mock-list">
+      <li><span>{icon("code")}Inter-college hackathon</span><em>{icon("check")}Verified</em></li>
+      <li><span>{icon("terminal")}Beginner CTF · Finalist</span><em>{icon("check")}Verified</em></li>
+      <li><span>{icon("book")}Cloud course · Completed</span></li>
+    </ul>
+    <p class="pp-mock-url mono">swabud.tech/u/your-name</p>
+  </div>
+</div></section>"""
+
+def build_passport():
+    """passport.html: explains the Passport; with ?u=<handle> it shows that student's public Passport (assets/js/passport.js)."""
+    steps = [("user", "Create it in your profile", "Pick your link, like swabud.tech/u/your-name. It stays private until you switch it to public."),
+             ("plus", "Add what you've done", "Pick hackathons, CTFs and scholarships straight from SWABUD listings, or add your own. Even \"took part\" counts."),
+             ("check", "Get verified", "Add a proof link (certificate, result post or acceptance email). Our team checks it and adds the Verified by SWABUD tick."),
+             ("share", "Share it everywhere", "Copy your link for your CV and LinkedIn, or download a story image with a QR code for Instagram and WhatsApp.")]
+    step_html = "".join(f'<li class="value"><span class="cat-icon">{icon(i)}</span><h3 style="margin-top:.8rem">{e(t)}</h3><p>{e(p)}</p></li>' for i, t, p in steps)
+    faq = [("Who can see my Passport?", "Nobody, until you turn on Public. Then anyone with your link can see the details you chose to show. Your email and proof links are never shown, and search engines are asked not to list Passport pages."),
+           ("What does \"Verified by SWABUD\" mean?", "Someone on the SWABUD team opened your proof and it matched what you added: the event, the result and your name. Entries without the tick are added by the student and not checked."),
+           ("Why can't I edit an entry?", "So a verified tick always belongs to the exact details that were checked. To change something, remove the entry and add it again."),
+           ("Does it cost anything?", "No. The Passport is free for every student, like the rest of SWABUD."),
+           ("Can I delete it?", "Yes. Remove any entry at any time, switch your Passport back to private, or ask us to delete your account and everything in it.")]
+    faq_html = "".join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)
+    body = f"""<div id="pp-view" hidden aria-live="polite"></div>
+<div id="pp-missing" hidden><section class="section"><div class="wrap"><div class="empty">
+  <h3>This Passport isn't public</h3>
+  <p data-pp-missing-msg>It may be private, or the link may be wrong. Check the spelling of the link, or ask the student to share it again.</p>
+  <a class="btn btn-navy" href="passport.html">What is a SWABUD Passport?</a>
+</div></div></section></div>
+<div id="pp-landing">
+{page_head("New · free for every student", "SWABUD Passport", "One link that shows everything you've done: hackathons, CTFs, scholarships, courses and volunteering, with badges and a <strong>Verified by SWABUD</strong> tick for what our team has checked.",
+           [("index.html", "Home"), ("", "Passport")], f'<div class="pp-promo-cta" style="margin-top:1.5rem"><a class="btn btn-lime" href="profile.html#passport">{icon("spark")}Create my Passport</a><a class="btn btn-ghost-light" href="#example">See an example</a></div>')}
+<section class="section"><div class="wrap">
+  <div class="section-head"><div><p class="eyebrow">How it works</p><h2>Four steps, about five minutes</h2></div></div>
+  <ol class="value-grid pp-steps">{step_html}</ol>
+</div></section>
+<section class="section section-alt"><div class="wrap">
+  <div class="section-head"><div><p class="eyebrow">Badges</p><h2>Earned from what you've done, never bought</h2><p>Badges are worked out from your achievements automatically. Nobody can just switch one on.</p></div></div>
+  <ul class="pp-badges pp-badges-all" data-pp-allbadges></ul>
+</div></section>
+<section class="section" id="example" style="scroll-margin-top:80px"><div class="wrap">
+  <div class="section-head"><div><p class="eyebrow">Example</p><h2>What a Passport looks like</h2><p>This is a made-up example, not a real student.</p></div></div>
+</div>
+<div data-pp-example></div>
+</section>
+<section class="section section-alt"><div class="wrap" style="max-width:820px">
+  <div class="section-head"><div><p class="eyebrow">Questions</p><h2>Privacy and verification</h2></div></div>
+  <div class="faq">{faq_html}</div>
+  <p style="margin-top:1.5rem"><a class="btn btn-lime" href="profile.html#passport">{icon("spark")}Create my Passport</a></p>
+</div></section>
+</div>"""
+    return page("passport.html", "SWABUD Passport", "One free link that shows everything a student in Nepal has done: hackathons, CTFs, scholarships, courses and volunteering, with badges and verified achievements.",
+                body, "", page_id="passport", scripts=("data.js", "vendor/qrcode.js", "passport.js"))
 
 def build_tools():
     body = page_head("Free for every student", "Student tools",
@@ -1800,6 +1874,7 @@ def build_profile():
   <div class="tabs" role="tablist" aria-label="Profile sections">
     <button class="tab" role="tab" type="button" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">{icon("compass")}Overview</button>
     <button class="tab" role="tab" type="button" id="tab-saved" aria-controls="panel-saved" aria-selected="false" data-tab="saved">{icon("list")}Saved &amp; tracker <span class="tab-count" data-count-saved>0</span></button>
+    <button class="tab" role="tab" type="button" id="tab-passport" aria-controls="panel-passport" aria-selected="false" data-tab="passport">{icon("trophy")}Passport <span class="tab-new">New</span></button>
     <button class="tab" role="tab" type="button" id="tab-submit" aria-controls="panel-submit" aria-selected="false" data-tab="submit">{icon("send")}Submit</button>
     <button class="tab" role="tab" type="button" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-tab="settings">{icon("settings")}Settings</button>
   </div>
@@ -1859,6 +1934,10 @@ def build_profile():
       <p>Tap the bookmark on any opportunity to add it to your tracker.</p>
       <a class="btn btn-navy" href="opportunities.html">Browse opportunities</a>
     </div>
+  </div>
+
+  <div class="tab-panel" role="tabpanel" id="panel-passport" aria-labelledby="tab-passport" data-panel="passport" hidden>
+    <div id="pp-app"></div>
   </div>
 
   <div class="tab-panel" role="tabpanel" id="panel-submit" aria-labelledby="tab-submit" data-panel="submit" hidden>
@@ -1932,7 +2011,7 @@ def build_profile():
   </div>
 </div></section>
 """
-    return page("profile.html", "My dashboard", "Your SWABUD dashboard: saved opportunities, application tracker, learning progress, submissions and settings.", body, "", noindex=True, page_id="profile", scripts=("data.js", "profile.js"))
+    return page("profile.html", "My dashboard", "Your SWABUD dashboard: saved opportunities, application tracker, learning progress, submissions and settings.", body, "", noindex=True, page_id="profile", scripts=("data.js", "profile.js", "vendor/qrcode.js", "passport.js"))
 
 def build_data_js():
     """Compact listing + learning data for member features (dashboard, heads-up banner)."""
@@ -2310,7 +2389,7 @@ def build_admin_data():
         json.dump({"built": NOW.isoformat(timespec="seconds"), "levels": sorted({o["level"] for o in OPPS}), "listings": OPPS}, f, ensure_ascii=False, separators=(",", ":"))
 
 if __name__ == "__main__":
-    paths = [build_home(), build_directory(), build_tools(), build_check(), build_quote(), build_demand(), build_poster(), build_ended(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
+    paths = [build_home(), build_directory(), build_tools(), build_check(), build_quote(), build_demand(), build_poster(), build_passport(), build_ended(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
              build_submit(), build_organizers(), build_join(), build_about(), build_contact(),
              build_login(), build_signup(), build_forgot(), build_profile()]
     paths += build_legal()
