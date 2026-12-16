@@ -23,9 +23,9 @@
   function pageName(p) {
     p = String(p || "/").replace(/^\//, "");
     if (!p || p === "index.html") return "Home";
-    var m = /^opportunities\/(.+)\.html$/.exec(p) || /^listing\.html\?id=(.+)$/.exec(p);
+    var m = /^opportunities\/(.+)\.html$/.exec(p);
     if (m) return K().title(m[1]);
-    var names = { "opportunities.html": "All opportunities", "profile.html": "My dashboard", "passport.html": "Passport", "tools.html": "Student tools", "demand.html": "Nepal map", "quote.html": "Quote checker", "check.html": "Is it real?", "poster.html": "Poster maker", "calendar.html": "Calendar", "learn.html": "Learn", "career.html": "Career", "about.html": "About", "login.html": "Log in", "signup.html": "Sign up", "submit.html": "Submit", "listing.html": "Listing (new)", "sources.html": "Sources", "contact.html": "Contact", "join.html": "Join", "organizers.html": "Organizers", "organizer.html": "Organizer dashboard", "org.html": "Organizer page" };
+    var names = { "opportunities.html": "All opportunities", "profile.html": "My dashboard", "passport.html": "Passport", "tools.html": "Student tools", "demand.html": "Nepal map", "quote.html": "Quote checker", "check.html": "Is it real?", "poster.html": "Poster maker", "calendar.html": "Calendar", "learn.html": "Learn", "career.html": "Career", "about.html": "About", "login.html": "Log in", "signup.html": "Sign up", "submit.html": "Submit", "listing.html": "Listing (new)", "sources.html": "Sources", "contact.html": "Contact", "join.html": "Join", "organizers.html": "Organizers" };
     return names[p] || p;
   }
 

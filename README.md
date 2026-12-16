@@ -270,24 +270,3 @@ A free public page for each student: `passport.html?u=<handle>` (short link `swa
 Page visits are recorded first-party by `assets/js/auth.js` into the `page_views` table: page, referring site, device type, time and a random visitor code. No IP address or location. Browsers sending Do Not Track or Global Privacy Control are skipped, and the admin panel itself is never counted.
 
 **Setup:** run `supabase/insights.sql` once in the Supabase SQL Editor (after `run-all-new.sql`). The reports are database functions that check `public.is_admin()`, so only accounts in `public.admins` can read them. Visit records older than 13 months can be removed with `select public.admin_prune_page_views();`.
-
-## Organizer accounts and plans
-
-Colleges, clubs, companies and communities get their own account at `organizer.html` (code: `assets/js/organizer.js`, shared parts in `assets/js/orgs.js`, rules in `supabase/organizers.sql`).
-
-- **Create:** any logged-in member with a confirmed email can create an organizer account (up to 3 each). It starts as *Waiting for approval* and nothing is public yet.
-- **Approve:** admin panel → **Organizers** tab. Check the website or social page, then **Approve** (or **Ask for changes** with a note). Approving starts a one-time **60-day Pro trial**.
-- **Events:** organizers send events from their dashboard. They wait in the Organizers tab; **Check and publish** opens the normal listing editor filled in with their details. Publishing links the listing to their page, so it shows **Posted by** with a follow button.
-- **Already listed?** Organizers can ask to link an existing listing (**Link it to them** in the requests list) or you can link one yourself on the organizer's page in the admin panel.
-- **Public page:** `swabud.tech/org/<address>` (served by `org.html?o=<address>`): name, about, website, followers and their listings. Contact details are never public.
-- **Students** can follow organizers; they see who they follow on their dashboard. Organizers only ever see follower counts.
-- **Stats:** Free shows views and followers. Pro and Campus Partner add saves, applications, poster scans, a daily chart, sources, devices, and colleges and cities in groups of 3 or more students (never names), plus a CSV report.
-- **Team:** owners invite people by email (Free 1 seat, Pro 3, Campus 10). The invited person logs in with that email and accepts on `organizer.html`. No invite emails are sent automatically yet, so tell them.
-
-**Plans (prepaid, never auto-renew):** Free (NPR 0), Pro (NPR 2,499 a month or NPR 19,999 a year), Campus Partner (NPR 49,999 a year). Pro and Campus add the Verified organizer badge (once you mark them verified), same-day review, and 1 or 2 featured listings a month (14 days each, always labelled **Sponsored**, shown first in the opportunities list).
-
-**Getting paid (manual):** an organizer asks for a plan in their **Plan** tab. It shows up in the Organizers tab. Reply to them with payment details, and once the money arrives click **Payment received: switch on**, enter the amount, method and reference. Time left on the same plan is kept and the new months are added on top. When a plan ends the account drops to Free by itself; the **Plans ending in 14 days** list shows who to remind. Every payment is listed on the organizer's admin page and in their own Plan tab.
-
-**Security:** every rule lives in the database, not in the browser: organizers can't change their own plan, status, verified tick, name after approval, or featured slots; they see only their own team, events and requests; students' identities are never returned to organizers. Abuse limits: 3 accounts per member, 20 events waiting and 10 new events a day per organizer, 300 follows per member.
-
-**Setup:** run `supabase/organizers.sql` once in the Supabase SQL Editor (after `insights.sql`). It only adds new tables and functions, and it is safe to run again.

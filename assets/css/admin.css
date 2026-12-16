@@ -232,28 +232,3 @@
   .ins-list li { grid-template-columns: 1fr auto; }
   .ins-list li time { grid-column: 1 / -1; }
 }
-
-/* ---------- Organizers tab (assets/js/admin-orgs.js) ---------- */
-.ao-bar { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: flex-start; margin: 1rem 0 0.5rem; }
-.ao-bar p { color: var(--muted); max-width: 46rem; }
-.ao-h { font-size: var(--step-1); font-family: var(--font-body); font-weight: 800; margin: 2rem 0 0.75rem; }
-.ao-sub { color: var(--muted); font-size: 0.88rem; margin-top: 0.2rem; }
-.ao-small { color: var(--muted); font-size: 0.85rem; margin-top: 0.6rem; }
-.ao-muted { color: var(--muted); font-style: italic; }
-.ao-row { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.2fr) auto; }
-.org-soon { color: var(--warn); font-weight: 700; }
-.adm-stat.hot b { color: var(--warn); }
-.ao-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: 1rem 0 1.25rem; }
-.ao-head > div { flex: 1 1 18rem; }
-.ao-head h2 { font-size: var(--step-2); }
-.ao-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-@media (max-width: 900px) { .ao-grid { grid-template-columns: 1fr; } .ao-row { grid-template-columns: 1fr; } }
-.ao-grid .adm-card dl, .adm-card > dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1rem; font-size: 0.9rem; margin: 0.5rem 0; }
-.ao-grid .adm-card dt { color: var(--muted); }
-.ao-grid .adm-card dd { margin: 0; overflow-wrap: anywhere; }
-.ao-plan-now { margin: 0.5rem 0 0.9rem; }
-.ao-table { margin-top: 1rem; width: 100%; font-size: 0.85rem; }
-.ao-inline { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
-.ao-inline label { font: 600 0.75rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.ao-inline .input { flex: 1 1 16rem; width: auto; }
-section.adm-card { margin-bottom: 1rem; }

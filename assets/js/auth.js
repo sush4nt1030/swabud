@@ -30,11 +30,6 @@
   function ssTake(k) { try { var v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v; } catch (e) { return null; } }
   function toast(m) { if (SW.toast) SW.toast(m); }
   function fail(message, code) { var e = new Error(message); e.code = code || ""; return e; }
-  /* the address used for visit and poster counts: the path, plus ?id=<slug> on listing.html so new listings are counted too */
-  function trackPath() {
-    var m = /\/listing\.html$/.test(location.pathname) && /[?&]id=([a-z0-9-]{1,120})(?:&|$)/.exec(location.search);
-    return (location.pathname || "/") + (m ? "?id=" + m[1] : "");
-  }
 
   /* ---------- error messages people can act on ---------- */
   function friendly(err) {
@@ -382,7 +377,7 @@
     return backendP;
   }
   var hasSession = MODE === "demo" ? !!lsGet("swabud-demo-session") : (MODE === "supabase" ? !!lsGet("swabud-auth") : false);
-  var needsBackend = ["login", "signup", "forgot", "profile", "submit", "saved", "admin", "organizer"].indexOf(PAGE) !== -1 || hasSession || HASH_AUTH;
+  var needsBackend = ["login", "signup", "forgot", "profile", "submit", "saved", "admin"].indexOf(PAGE) !== -1 || hasSession || HASH_AUTH;
 
   /* ---------- header and account state ---------- */
   function initials(name, email) {
@@ -511,7 +506,7 @@
     var m = location.search.match(/[?&]src=([a-z0-9-]{2,60})(?:&|$)/);
     if (!m) return;
     var src = m[1], key = "swabud-scan-" + src;
-    if (SW.auth.pub && !ssGet(key)) { ssSet(key, "1"); SW.auth.pub.insert("poster_scans", { src: src, path: trackPath().slice(-160) }).catch(function () { /* counting is best effort */ }); }
+    if (SW.auth.pub && !ssGet(key)) { ssSet(key, "1"); SW.auth.pub.insert("poster_scans", { src: src, path: location.pathname.slice(-160) }).catch(function () { /* counting is best effort */ }); }
     try {
       var q = location.search.replace(/([?&])src=[^&]*(&|$)/, function (_, a, b) { return b ? a : ""; }).replace(/^&/, "?");
       history.replaceState(null, "", location.pathname + (q === "?" ? "" : q) + location.hash);
@@ -520,7 +515,7 @@
 
   function goNext(flash) {
     var next = ssTake("swabud-next") || "profile.html";
-    if (!/^[a-z0-9\-\/]+\.html(#[\w=-]+|\?id=[a-z0-9-]+(&live=1)?|\?o=[a-z0-9-]+)?$/i.test(next)) next = "profile.html";
+    if (!/^[a-z0-9\-\/]+\.html(#[\w-]+|\?id=[a-z0-9-]+(&live=1)?)?$/i.test(next)) next = "profile.html";
     if (flash) ssSet("swabud-flash", flash);
     location.href = BASE + next;
   }
@@ -763,7 +758,7 @@
     var device = /iPad|Tablet|PlayBook|Silk|(Android(?!.*Mobile))/i.test(ua) ? "tablet" : (/Mobi|iPhone|iPod|Android/i.test(ua) ? "mobile" : "desktop");
     var ref = "";
     try { var r = document.referrer ? new URL(document.referrer) : null; if (r && r.host !== location.host) ref = r.host.replace(/^www\./, "").slice(0, 100); } catch (e) { /* ignore */ }
-    var row = { visitor: vid, path: trackPath().slice(0, 200), ref_host: ref, device: device };
+    var row = { visitor: vid, path: (location.pathname || "/").slice(0, 200), ref_host: ref, device: device };
     SW.auth.ready.then(function (ctx) {
       var b = ctx && ctx.backend, u = ctx && ctx.user;
       if (b && u && b.client && MODE === "supabase") {

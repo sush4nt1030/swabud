@@ -358,7 +358,6 @@ def footer(pre):
         <h2>Get involved</h2>
         <ul>
           <li><a href="{pre}organizers.html">For organizers</a></li>
-          <li><a href="{pre}organizer.html">Organizer dashboard</a></li>
           <li><a href="{pre}index.html#partners">Partners</a></li>
           <li><a href="{pre}join.html">Join SWABUD</a></li>
           <li><a href="{pre}contact.html">Contact us</a></li>
@@ -831,7 +830,7 @@ def build_directory():
     <a class="btn btn-navy" href="submit.html">Submit an opportunity</a>
   </div>
 </div></section>"""
-    return page("opportunities.html", "Opportunities", "Browse verified hackathons, CTFs, fellowships, scholarships, events, courses, volunteering and student programmes open to students in Nepal.", body, "opportunities.html", scripts=("data.js", "postmaker.js", "orgs.js"))
+    return page("opportunities.html", "Opportunities", "Browse verified hackathons, CTFs, fellowships, scholarships, events, courses, volunteering and student programmes open to students in Nepal.", body, "opportunities.html", scripts=("data.js", "postmaker.js"))
 
 def build_ended():
     """ended.html: listings whose dates have passed. They leave the main list but keep their pages and links."""
@@ -1295,7 +1294,7 @@ def build_detail(o):
     verified = fdate(o["verified"]) if o["verified"] else "General listing, not individually dated"
     head_meta = f'<div class="meta">{pill(o)}<span class="countdown" style="color:#DCE4EF" data-countdown{"" if cd else " hidden"}>{cd}</span></div>'
     hero = page_head(c[1], e(o["title"]), "", [(pre + "index.html", "Home"), (pre + "opportunities.html", "Opportunities"), (pre + "opportunities.html#" + c[0], c[2]), ("", o["title"])],
-                     head_meta + f'<p class="org">By {e(o["organizer"])}</p><div class="org-chip-slot" data-org-chip="{o["slug"]}" hidden></div>')
+                     head_meta + f'<p class="org">By {e(o["organizer"])}</p>')
     if is_internal(o["link"]):
         go = f'<a class="btn btn-lime" href="{pre}{o["link"]}">{"Apply on SWABUD" if o["link"].startswith("join") else "More on SWABUD"} {icon("arrow")}</a>'
     else:
@@ -1408,7 +1407,7 @@ def build_detail(o):
     # part of the page is for members only: tell search engines (paywalled-content markup)
     ld.append({"@context": "https://schema.org", "@type": "WebPage", "name": o["title"], "url": canonical(o), "isAccessibleForFree": False,
                "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".members-content"}})
-    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js", "planner.js", "teams.js", "orgs.js"))
+    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js", "planner.js", "teams.js"))
 
 def build_ics(o):
     def ev(uid, title, s, en, desc):
@@ -1936,17 +1935,6 @@ def build_profile():
         <ol class="next-list" data-board-list></ol>
       </div>
     </div>
-    <div class="overview-grid" data-org-row hidden>
-      <div class="panel-card">
-        <div class="panel-head"><div><h2>Organizers you follow</h2><p>Their new listings, as soon as SWABUD publishes them.</p></div></div>
-        <ul class="mini-list org-mini" data-follow-list></ul>
-        <p class="org-empty-note" data-follow-empty hidden>Follow organizers from their listing pages (look for "Posted by") to keep up with what they run next.</p>
-      </div>
-      <div class="panel-card">
-        <div class="panel-head"><div><h2>Organizer account</h2><p>For colleges, clubs, companies and communities.</p></div></div>
-        <div class="org-mine" data-org-mine></div>
-      </div>
-    </div>
     <div class="section-head" style="margin-top:2.75rem"><div><p class="eyebrow">Picked for you</p><h2>Recommended for you</h2><p data-reco-why>Open now and closing soon.</p></div><a class="link-arrow" href="#settings" data-tab-link="settings">Change interests {icon("arrow")}</a></div>
     <div class="mini-grid" data-reco-list></div>
   </div>
@@ -2038,7 +2026,7 @@ def build_profile():
   </div>
 </div></section>
 """
-    return page("profile.html", "My dashboard", "Your SWABUD dashboard: saved opportunities, application tracker, learning progress, submissions and settings.", body, "", noindex=True, page_id="profile", scripts=("data.js", "profile.js", "vendor/qrcode.js", "passport.js", "orgs.js"))
+    return page("profile.html", "My dashboard", "Your SWABUD dashboard: saved opportunities, application tracker, learning progress, submissions and settings.", body, "", noindex=True, page_id="profile", scripts=("data.js", "profile.js", "vendor/qrcode.js", "passport.js"))
 
 def build_data_js():
     """Compact listing + learning data for member features (dashboard, heads-up banner)."""
@@ -2068,7 +2056,7 @@ def build_organizers():
     <ul class="checklist" style="margin-top:1.25rem;display:grid;gap:.6rem">
       <li>{icon("check")}<span>An official page with clear eligibility, dates and cost</span></li>
       <li>{icon("check")}<span>No fees to "reserve" a place, and no collection of sensitive personal data</span></li>
-      <li>{icon("check")}<span>Paid placements are always labelled Sponsored, and never change a status or a fact</span></li>
+      <li>{icon("check")}<span>Paid placements, if we ever offer them, are always labelled Sponsored</span></li>
       <li>{icon("check")}<span>Student data is never sold or shared</span></li>
     </ul>
     <p style="margin-top:1.25rem"><a class="link-arrow" href="editorial-policy.html">Read our editorial policy {icon("arrow")}</a></p>
@@ -2089,82 +2077,7 @@ def build_organizers():
     {form_result()}
   </form>
 </div></section>"""
-    body = body.replace('<section class="section"><div class="wrap">\n  <div class="value-grid"', org_account_section() + '<section class="section"><div class="wrap">\n  <div class="value-grid"', 1)
-    body += org_plans_section()
-    return page("organizers.html", "For organizers", "List opportunities for free, get an organizer page, see how students respond and reach students across Nepal with SWABUD.", body, "")
-
-ORG_PLANS = [
-    ("free", "Free", "NPR 0", "forever", "For any college, club, company or community that wants to list opportunities.", False,
-     ["Your own organizer page with a follow button", "Send events for review, checked in 1 to 2 working days", "\"Posted by\" on every listing you run", "Views and followers for your listings", "1 team member"]),
-    ("pro", "Pro", "NPR 2,499", "a month · or NPR 19,999 a year", "For organizers who post often and want to know what works.", True,
-     ["Everything in Free", "Same-day review on working days", "Full stats: views, saves, applies, poster scans, daily chart", "Which colleges and cities your visitors come from (groups of 3 or more)", "Download a CSV report", "Verified organizer badge", "1 featured listing a month, labelled Sponsored", "3 team members"]),
-    ("campus", "Campus Partner", "NPR 49,999", "a year", "For colleges and large programmes that run events all year.", False,
-     ["Everything in Pro", "2 featured listings a month, labelled Sponsored", "10 team members", "A yearly report on what students want, from the SWABUD team"]),
-]
-
-def org_account_section():
-    return f"""<section class="section section-alt"><div class="wrap split">
-  <div>
-    <p class="eyebrow">New · Organizer accounts</p>
-    <h2 style="margin-top:.6rem;font-size:var(--step-2)">Your own organizer page, events and stats in one place</h2>
-    <p style="margin-top:.9rem;color:var(--ink-2)">Create a free organizer account for your college, club, company or community. Send events to SWABUD from your dashboard, get a public page students can follow, and see how many students view, save and apply to what you post.</p>
-    <ul class="checklist" style="margin-top:1.25rem;display:grid;gap:.6rem">
-      <li>{icon("check")}<span>Free to create and free to post, forever</span></li>
-      <li>{icon("check")}<span>Every new account gets 60 days of Pro free once it is approved</span></li>
-      <li>{icon("check")}<span>The SWABUD team checks every account and every event before anything goes live</span></li>
-    </ul>
-    <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem">
-      <a class="btn btn-lime" href="organizer.html#new">{icon("plus")}Create an organizer account</a>
-      <a class="btn btn-ghost" href="#plans">See plans</a>
-    </div>
-  </div>
-  <div class="value"><span class="cat-icon">{icon("compass")}</span>
-    <h3 style="margin-top:.8rem">How it works</h3>
-    <ol class="od-steps" style="list-style:decimal;padding-left:1.2rem">
-      <li><b>Create the account</b>Log in with your SWABUD account and fill in your organizer details.</li>
-      <li><b>We check who you are</b>Usually within 1 to 2 working days. We may email the contact address you give.</li>
-      <li><b>Send your events</b>We review each one, write a clear listing and publish it with your name on it.</li>
-      <li><b>See what works</b>Track views, saves and applies, and invite your team.</li>
-    </ol>
-  </div>
-</div></section>
-"""
-
-def org_plans_section():
-    cards = ""
-    for key, name, price, per, who, popular, feats in ORG_PLANS:
-        tag = '<span class="od-plan-tag">Most popular</span>' if popular else ""
-        lis = "".join(f'<li>{icon("check")}<span>{e(f)}</span></li>' for f in feats)
-        cards += f"""<div class="plan-card{' popular' if popular else ''}">{tag}
-      <h3>{e(name)}</h3><p class="og-price"><b>{e(price)}</b> {e(per.split(" · ")[0])}{('<br><small>' + e(per.split(" · ")[1]) + '</small>') if " · " in per else ""}</p><p style="color:var(--muted);font-size:.92rem">{e(who)}</p>
-      <ul class="checklist">{lis}</ul></div>"""
-    return f"""<section class="section" id="plans" style="scroll-margin-top:90px"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Organizer plans</p><h2>Posting is free. Pro helps you do more with it.</h2>
-    <p>Start on Free. Every approved account gets 60 days of Pro at no cost, then chooses a plan or stays on Free. Nothing is deleted when a plan ends.</p></div></div>
-  <div class="plan-grid">{cards}</div>
-  <p class="plan-note">Prices are in Nepali rupees. Plans are paid in advance and never renew by themselves: when a plan ends, the account moves back to Free. To upgrade, use the Plan tab in your organizer dashboard and the SWABUD team will reply with payment details. Students never pay anything to use SWABUD. Featured listings are always labelled Sponsored and go through the same checks as every other listing. <a href="terms.html#organizers">Organizer terms</a></p>
-  <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem"><a class="btn btn-lime" href="organizer.html#new">{icon("plus")}Create an organizer account</a><a class="btn btn-ghost" href="organizer.html">Open my organizer dashboard</a></div>
-</div></section>"""
-
-def build_organizer_dashboard():
-    """organizer.html: organizer accounts, events, stats, team and plans (assets/js/organizer.js, supabase/organizers.sql)."""
-    body = page_head("For organizers", "Organizer dashboard", "Send events to SWABUD, see how students respond and manage your team.",
-                     [("organizers.html", "For organizers"), ("", "Dashboard")]) + f"""
-<section class="section od-section"><div class="wrap"><div id="org-app" aria-live="polite"><p class="od-loading">Loading your organizer dashboard...</p></div></div></section>
-<template id="tpl-google">{GOOGLE_G}</template>"""
-    return page("organizer.html", "Organizer dashboard", "Manage your SWABUD organizer account: events, stats, team and plan.", body, "", noindex=True, page_id="organizer", scripts=("data.js", "orgs.js", "organizer.js"))
-
-def build_org_page():
-    """org.html?o=<slug> (also /org/<slug>): an organizer's public page with their listings (assets/js/orgs.js)."""
-    body = f"""<div id="org-view"></div>
-<section class="navy page-head" id="org-loading"><div class="navy-pattern"></div><div class="wrap"><div class="frame">
-  <p class="eyebrow">Organizer</p><h1>Loading this organizer...</h1><p>One moment while we fetch their page.</p>
-</div></div></section>
-<section class="section" id="org-missing" hidden><div class="wrap"><div class="empty">
-  <h2>We couldn't find this organizer</h2><p data-org-missing-msg>The link may be wrong, or the page isn't live yet.</p>
-  <p style="margin-top:1rem;display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap"><a class="btn btn-lime" href="opportunities.html">Browse opportunities</a><a class="btn btn-ghost" href="organizers.html">For organizers</a></p>
-</div></div></section>"""
-    return page("org.html", "Organizer", "An organizer on SWABUD and the opportunities they run.", body, "", noindex=True, page_id="org", scripts=("data.js", "orgs.js"))
+    return page("organizers.html", "For organizers", "List opportunities for free, partner on events and reach students across Nepal with SWABUD.", body, "")
 
 def build_join():
     roles = [("Campus Ambassador", "Share verified opportunities at your college, send us local events and host short sessions on applying.", "users"),
@@ -2374,7 +2287,7 @@ def build_contact():
     return page("contact.html", "Contact", "Contact SWABUD at info@swabud.tech for questions, corrections, partnerships or to share an opportunity.", body, "")
 
 def legal(path, eyebrow, h1, lead, sections, desc):
-    content = "".join(f'<h2{f" id=\"{x[2]}\" style=\"scroll-margin-top:100px\"" if len(x) > 2 else ""}>{e(x[0])}</h2>{x[1]}' for x in sections)
+    content = "".join(f"<h2>{e(t)}</h2>{h}" for t, h in sections)
     body = page_head(eyebrow, h1, lead, [("index.html", "Home"), ("", h1)]) + f'<section class="section"><div class="wrap"><article class="prose" style="max-width:46rem">{content}</article></div></section>'
     return page(path, h1, desc, body, "")
 
@@ -2399,7 +2312,6 @@ def build_legal():
         ("Storage and deletion", f"<p>We keep form emails for up to 12 months after they are no longer needed, then delete them. To unsubscribe from alerts, or to see or delete what we hold about you, email <code>{em}</code>.</p>"),
         ("Saved opportunities and theme", "<p>Without an account, bookmarks and your light or dark mode choice are stored only in your own browser (local storage) and never reach us. When you log in, your bookmarks are copied to your account so they appear on your other devices. Logging out removes them from that browser.</p>"),
         ("Deleting your account", f"<p>Use Request account deletion in your profile settings, or email <code>{em}</code> from the address on your account. We delete your account, profile, tracker and notes within 30 days. Opportunities you submitted that were published may stay on the site without your name.</p>"),
-        ("Organizer accounts and follows", "<p>Colleges, clubs, companies and communities can create an organizer account. We store the organizer details they enter (name, page address, description, website, city, contact email and phone), who is on their team, the events they send and the plan they are on. Contact details are seen only by the organizer's team and the SWABUD team, never shown on the public page. If you follow an organizer, we store that you follow them; the organizer sees only how many people follow them, never who. Organizers on a paid plan see totals for their own listings (views, saves, applies and poster scans) and which colleges and cities their visitors come from, only in groups of 3 or more people, never names, emails or anything that identifies one student.</p>"),
         ("Cookies and analytics", "<p>The site uses no advertising cookies and no outside analytics company. To count visits, SWABUD records each page view in its own database: the page address, the website that sent you (if any), whether you use a phone, tablet or computer, the time, and a random visitor code kept in your browser. We do not record your IP address or location. If you are logged in, the visit is linked to your account. If your browser sends a Do Not Track or Global Privacy Control signal, no visits are recorded. Visit records are deleted after 13 months.</p>"),
         ("Third-party sites", "<p>Opportunity links open the organizer's own website, which has its own privacy policy. Read it before you apply.</p>"),
         ("Law", "<p>We handle personal information in line with Nepal's Individual Privacy Act, 2018 (2075): collected with consent, for a stated purpose, and not used or shared beyond it.</p>"),
@@ -2412,7 +2324,6 @@ def build_legal():
         ("Submissions", "<p>When you submit an opportunity, you confirm the information is accurate and that you may share it. We may edit it for clarity, decline it, or remove it at any time.</p>"),
         ("Volunteer roles", "<p>SWABUD ambassador and contributor roles are voluntary and unpaid unless agreed in writing.</p>"),
         ("Acceptable use", "<p>Do not use the site or its forms to post false, misleading or harmful opportunities, to send spam, to collect other people's data, or to disrupt the service.</p>"),
-        ("Organizer accounts and plans", "<p>An organizer account must represent a real college, club, company or community, and be created by someone allowed to act for it. The SWABUD team checks every account and every event before anything is published, and may edit, decline or remove events, or refuse, suspend or close an account that breaks these terms or our editorial policy.</p><ul><li>Creating an account and posting events is free. Approved accounts get 60 days of Pro at no cost, once.</li><li>Paid plans are priced in Nepali rupees and paid in advance. They never renew by themselves. When a plan ends, the account moves back to Free and nothing is deleted.</li><li>A plan is switched on after we receive payment. Fees for time already used are not refunded, except where SWABUD ends a plan early without a breach by the organizer, in which case we refund the unused part.</li><li>Featured listings are always labelled Sponsored, go through the same checks as every other listing, and never change a status or a fact.</li><li>Stats show totals and groups of 3 or more visitors. Organizers never receive students' names, emails or personal details through SWABUD.</li><li>Organizers are responsible for their events and must not charge students to \"reserve\" a place or collect sensitive personal data at the application stage.</li></ul>", "organizers"),
         ("Brand", "<p>The SWABUD name and logos belong to SWABUD. Organizer names and logos belong to their owners and appear only to identify who runs each opportunity.</p>"),
         ("Contact", f"<p>Questions about these terms: <code>{em}</code>.</p>"),
     ], "Terms of use for swabud.tech."))
@@ -2432,12 +2343,12 @@ def build_extras(paths):
     with open(os.path.join(ROOT, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
         for p in paths:
-            if p in ("404.html", "saved.html", "login.html", "signup.html", "forgot-password.html", "profile.html", "listing.html", "admin.html", "organizer.html", "org.html"): continue
+            if p in ("404.html", "saved.html", "login.html", "signup.html", "forgot-password.html", "profile.html", "listing.html", "admin.html"): continue
             loc = SITE["url"] + "/" + ("" if p == "index.html" else p)
             f.write(f"  <url><loc>{loc}</loc><lastmod>{BUILD_DATE.isoformat()}</lastmod></url>\n")
         f.write("</urlset>\n")
     with open(os.path.join(ROOT, "robots.txt"), "w") as f:
-        f.write(f"User-agent: *\nAllow: /\nDisallow: /_source/\nDisallow: /supabase/\nDisallow: /admin.html\nDisallow: /organizer.html\n\nSitemap: {SITE['url']}/sitemap.xml\n")
+        f.write(f"User-agent: *\nAllow: /\nDisallow: /_source/\nDisallow: /supabase/\nDisallow: /admin.html\n\nSitemap: {SITE['url']}/sitemap.xml\n")
     with open(os.path.join(ROOT, "site.webmanifest"), "w") as f:
         json.dump({"name": "SWABUD", "short_name": "SWABUD", "description": "Verified tech opportunities for students in Nepal",
                    "start_url": "/", "display": "standalone", "background_color": "#101C30", "theme_color": "#101C30",
@@ -2474,7 +2385,7 @@ def build_listing_shell():
   <p class="eyebrow">Opportunities</p><h1>Loading this listing...</h1><p>One moment while we fetch the latest details.</p>
 </div></div></section></div>
 <template id="tpl-google">{GOOGLE_G}</template>"""
-    return page("listing.html", "Opportunity", "An opportunity listed on SWABUD.", body, "opportunities.html", noindex=True, page_id="listing", scripts=("postmaker.js", "planner.js", "orgs.js"))
+    return page("listing.html", "Opportunity", "An opportunity listed on SWABUD.", body, "opportunities.html", noindex=True, page_id="listing", scripts=("postmaker.js", "planner.js"))
 
 def build_admin():
     """admin.html: add, edit and publish opportunities without touching code (assets/js/admin.js, supabase/admin.sql)."""
@@ -2484,7 +2395,7 @@ def build_admin():
 </div></section>
 <section class="section admin-section"><div class="wrap"><div id="admin-app" aria-live="polite"><p class="admin-loading">Loading the admin panel...</p></div></div></section>
 <template id="tpl-google">{GOOGLE_G}</template>"""
-    return page("admin.html", "Admin panel", "SWABUD admin panel.", body, "", noindex=True, page_id="admin", scripts=("admin.js", "admin-insights.js", "orgs.js", "admin-orgs.js"))
+    return page("admin.html", "Admin panel", "SWABUD admin panel.", body, "", noindex=True, page_id="admin", scripts=("admin.js", "admin-insights.js"))
 
 def build_admin_data():
     """Full listing data for the admin panel, so existing listings can be edited there."""
@@ -2494,7 +2405,7 @@ def build_admin_data():
 
 if __name__ == "__main__":
     paths = [build_home(), build_directory(), build_tools(), build_check(), build_quote(), build_demand(), build_poster(), build_passport(), build_ended(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
-             build_submit(), build_organizers(), build_organizer_dashboard(), build_org_page(), build_join(), build_about(), build_contact(),
+             build_submit(), build_organizers(), build_join(), build_about(), build_contact(),
              build_login(), build_signup(), build_forgot(), build_profile()]
     paths += build_legal()
     for o in OPPS:
