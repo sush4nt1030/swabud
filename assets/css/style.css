@@ -1285,8 +1285,6 @@ html:not([data-access="full"]) .filter-foot { justify-content: flex-start; }
 .dm-top li span::before { content: counter(dm) ". "; font-family: var(--font-mono); color: var(--muted); }
 .dm-top li b { font-family: var(--font-mono); }
 .dm-empty { color: var(--muted); font-size: 0.9rem; }
-.dm-org { display: flex; gap: 0.6rem; align-items: flex-start; color: var(--ink-2); font-size: 0.9rem; }
-.dm-org .icon { flex: none; color: var(--lime-ink); margin-top: 0.15rem; }
 .dm-credit { color: var(--muted); font-size: 0.78rem; padding-bottom: 2rem; }
 
 /* notice-board poster */

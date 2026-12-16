@@ -357,7 +357,6 @@ def footer(pre):
       <div>
         <h2>Get involved</h2>
         <ul>
-          <li><a href="{pre}organizers.html">For organizers</a></li>
           <li><a href="{pre}index.html#partners">Partners</a></li>
           <li><a href="{pre}join.html">Join SWABUD</a></li>
           <li><a href="{pre}contact.html">Contact us</a></li>
@@ -604,7 +603,7 @@ def partner_cards(pre=""):
   <span class="partner-body"><span class="tag">{e(p['type'])}</span><strong>{e(p['name'])} ({e(p['short'])})</strong><span>{e(p['desc'])}</span>
   <span class="partner-place">{icon("pin")}{e(p['place'])}</span></span>"""
         out += ext(p["url"], inner, "partner-card") if p["url"] else f'<div class="partner-card">{inner}</div>'
-    out += f"""<a class="partner-card partner-cta" href="{pre}organizers.html#partner-form">
+    out += f"""<a class="partner-card partner-cta" href="{pre}contact.html#contact-form">
   <span class="partner-logo partner-logo-empty">{icon("users")}</span>
   <span class="partner-body"><span class="tag">Open</span><strong>Your community or company here</strong><span>Student clubs, colleges, companies and event organizers can partner with SWABUD to reach students across Nepal.</span>
   <span class="link-arrow">Become a partner {icon("arrow")}</span></span>
@@ -684,7 +683,7 @@ def build_home():
 <section class="partner-strip" aria-label="Partners"><div class="wrap">
   <span class="label">Community partners</span>
   {''.join(f'<a class="strip-logo" href="#partners"><img src="{p["logo"]}" alt="" width="72" height="40"><span>{e(p["name"])} ({e(p["short"])})</span></a>' for p in PARTNERS)}
-  <a class="strip-cta" href="organizers.html#partner-form">{icon("plus")}Your community here</a>
+  <a class="strip-cta" href="contact.html#contact-form">{icon("plus")}Your community here</a>
 </div></section>
 
 <section class="section home-map" id="map" style="scroll-margin-top:80px"><div class="wrap">
@@ -764,7 +763,7 @@ def build_home():
 
 <section class="section section-alt" id="partners" style="scroll-margin-top:80px"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Partners</p><h2>Built with student communities</h2><p>SWABUD works with communities that share our goal: every student in Nepal should hear about real opportunities in time.</p></div>
-  <a class="link-arrow" href="organizers.html#partner-form">Partner with SWABUD {icon("arrow")}</a></div>
+  <a class="link-arrow" href="contact.html#contact-form">Partner with SWABUD {icon("arrow")}</a></div>
   <div class="partner-grid">{partner_cards()}</div>
 </div></section>
 
@@ -1187,7 +1186,6 @@ def build_demand():
       <p class="dm-done" data-dm-done hidden></p>
     </form>
     <div class="dm-top" id="dm-top"></div>
-    <p class="dm-org">{icon("handshake")}<span>Running an event, internship or programme outside Kathmandu? See where students are waiting, then <a href="organizers.html">list it on SWABUD for free</a>.</span></p>
   </div>
 </div></section>
 <p class="wrap dm-credit">Province boundaries simplified from <a href="https://github.com/mesaugat/geoJSON-Nepal" target="_blank" rel="noopener noreferrer">geoJSON-Nepal</a> by Saugat Acharya (MIT licence). City dots show verified listings with a venue in that city; listings open across Nepal count in every province.</p>"""
@@ -2037,48 +2035,6 @@ def build_data_js():
                 f"window.SWABUD_LEARN = {json.dumps(learn, ensure_ascii=False, separators=(',', ':'))};\n"
                 "if (window.SWABUD_LIVE) window.SWABUD_LIVE.mergeData();\n")
 
-def build_organizers():
-    offers = [("List an opportunity, free", "Hackathons, CTFs, internships, fellowships, scholarships, events, courses and volunteer calls. We write a clear listing and link to your page.", "send"),
-              ("Media partnership for your event", "We promote your event to students through the site, alerts and social channels in exchange for visibility and student access.", "mic"),
-              ("Sessions for students", "Run a workshop, AMA or info session with student communities and SWABUD campus ambassadors.", "users"),
-              ("Reach students across Nepal", "Our ambassadors share verified opportunities in colleges beyond Kathmandu valley, from Butwal to Nepalgunj.", "globe")]
-    cards = "".join(f'<div class="value"><span class="cat-icon">{icon(i)}</span><h3 style="margin-top:.8rem">{e(t)}</h3><p>{e(p)}</p></div>' for t, p, i in offers)
-    types = ["List an opportunity", "Media partnership for an event", "Workshop or session for students", "Sponsorship", "Something else"]
-    body = page_head("Organizers", "Reach students who are ready to build", "SWABUD helps colleges, clubs, companies and communities get genuine opportunities in front of students across Nepal.",
-                     [("index.html", "Home"), ("", "For organizers")]) + f"""
-<section class="section"><div class="wrap">
-  <div class="value-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))">{cards}</div>
-</div></section>
-<section class="section section-alt"><div class="wrap split">
-  <div>
-    <p class="eyebrow">Our standards</p>
-    <h2 style="margin-top:.6rem;font-size:var(--step-2)">Every partner listing goes through the same checks</h2>
-    <ul class="checklist" style="margin-top:1.25rem;display:grid;gap:.6rem">
-      <li>{icon("check")}<span>An official page with clear eligibility, dates and cost</span></li>
-      <li>{icon("check")}<span>No fees to "reserve" a place, and no collection of sensitive personal data</span></li>
-      <li>{icon("check")}<span>Paid placements, if we ever offer them, are always labelled Sponsored</span></li>
-      <li>{icon("check")}<span>Student data is never sold or shared</span></li>
-    </ul>
-    <p style="margin-top:1.25rem"><a class="link-arrow" href="editorial-policy.html">Read our editorial policy {icon("arrow")}</a></p>
-  </div>
-  <form class="form-card" id="partner-form" style="scroll-margin-top:90px" data-form="partner" data-subject="Partnership enquiry" data-title-field="organization" novalidate>
-    {honeypot()}
-    <div class="form-grid">
-      <div class="field full"><label for="p-org">Organization (required)</label><input class="input" id="p-org" name="organization" required maxlength="120"></div>
-      <div class="field"><label for="p-name">Your name (required)</label><input class="input" id="p-name" name="name" required maxlength="80" autocomplete="name"></div>
-      <div class="field"><label for="p-email">Email (required)</label><input class="input" id="p-email" name="email" type="email" required autocomplete="email"></div>
-      <div class="field full"><label for="p-type">I'm interested in (required)</label><select class="input" id="p-type" name="interest" required>{opts(types, "Choose one")}</select></div>
-      <div class="field full"><label for="p-web">Website or event page</label><input class="input" id="p-web" name="website" type="url" placeholder="https://"></div>
-      <div class="field full"><label for="p-msg">Message (required)</label><textarea class="input" id="p-msg" name="message" required maxlength="1500" placeholder="Tell us about your opportunity or event, dates and who it's for"></textarea></div>
-      {consent("p-consent")}
-    </div>
-    <p class="error" data-form-error role="alert" hidden></p>
-    <button class="btn btn-lime" type="submit" style="margin-top:1.25rem">{icon("send")}Send enquiry</button>
-    {form_result()}
-  </form>
-</div></section>"""
-    return page("organizers.html", "For organizers", "List opportunities for free, partner on events and reach students across Nepal with SWABUD.", body, "")
-
 def build_join():
     roles = [("Campus Ambassador", "Share verified opportunities at your college, send us local events and host short sessions on applying.", "users"),
              ("Opportunity Researcher", "Find opportunities and check them against official sources using our verification steps.", "search"),
@@ -2143,10 +2099,6 @@ def build_about():
                      ("Create a free account", "Sign up with Google or email in under a minute to unlock every listing, the calendar, sources and guides."),
                      ("Save and plan", "Save what fits, tick off the application checklist, and watch your deadlines on your dashboard."),
                      ("Apply at the source", "Every application happens on the organizer's official page. SWABUD never asks you to pay to apply.")]
-    org_steps = [("Submit", "Send an opportunity from your SWABUD account, or use the partner form for collaborations."),
-                 ("We verify", "We check it against your official page and may email you with questions."),
-                 ("It goes live", "The listing is published with a check date, a live status and a countdown."),
-                 ("Students find it", "It appears in the directory, the calendar, recommendations and our weekly alerts.")]
     steps_html = lambda st: "".join(f"<li><h3>{e(t)}</h3><p>{e(p)}</p></li>" for t, p in st)
     rows = [("Preview of opportunities, with search and categories", True, True), ("Live statuses and countdowns", True, True),
             ("Summaries, eligibility and dates", True, True), ("Official links and how-to-apply steps", False, True),
@@ -2160,7 +2112,7 @@ def build_about():
             ("Why do I need an account to see everything?", "An account lets us keep your saved list, tracker and progress in one place, and helps us keep the platform useful and free of spam. It's free and takes under a minute."),
             ("Does SWABUD run these opportunities?", "No. Organizers run them. We check the details and send you to the official page to apply."),
             ("Who is SWABUD for?", "Students in Nepal who are interested in technology, from first-year BCA, BIT, BSc CSIT and BE students to fresh graduates, plus the clubs, colleges and companies that run genuine opportunities."),
-            ("How can my club or company work with SWABUD?", "List an opportunity for free, or partner with us for events, sessions and outreach. Start on the For organizers page.")]
+            ("How can my club or company work with SWABUD?", "List an opportunity for free from the Submit page, or write to us on the Contact page about events, sessions and outreach.")]
     faq = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faqs)
     body = page_head("About", "About SWABUD", "SWABUD is a student tech opportunity platform for Nepal. We bring scattered opportunities into one organized, checked place, and help students act on them. Discover. Connect. Grow.",
                      [("index.html", "Home"), ("", "About")]) + f"""
@@ -2187,8 +2139,6 @@ def build_about():
 <section class="section"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">How it works</p><h2>For students</h2></div></div>
   <ol class="steps steps-4">{steps_html(student_steps)}</ol>
-  <div class="section-head" style="margin-top:3rem"><div><p class="eyebrow">How it works</p><h2>For organizers</h2></div><a class="link-arrow" href="organizers.html">For organizers {icon("arrow")}</a></div>
-  <ol class="steps steps-4">{steps_html(org_steps)}</ol>
 </div></section>
 <section class="section section-alt" id="access"><div class="wrap split" style="align-items:start">
   <div>
@@ -2225,16 +2175,16 @@ def build_about():
   <div class="value-grid">{vals}</div>
 </div></section>
 <section class="section section-alt"><div class="wrap split">
-  <div><p class="eyebrow">Who it's for</p><h2 style="margin-top:.6rem;font-size:var(--step-2)">Students first, organizers welcome</h2>
+  <div><p class="eyebrow">Who it's for</p><h2 style="margin-top:.6rem;font-size:var(--step-2)">Students first</h2>
   <p style="color:var(--muted);margin-top:1rem">We start with IT and tech-interested students in Nepal: from first-year BCA, BIT, BSc CSIT and BE students to fresh graduates, in every province, plus the clubs, colleges and companies that run genuine opportunities.</p>
-  <p style="margin-top:1.25rem;display:flex;gap:.75rem;flex-wrap:wrap"><a class="btn btn-navy" href="join.html">Join SWABUD</a><a class="btn btn-ghost" href="organizers.html">For organizers</a></p></div>
+  <p style="margin-top:1.25rem;display:flex;gap:.75rem;flex-wrap:wrap"><a class="btn btn-navy" href="join.html">Join SWABUD</a></p></div>
   <div><p class="eyebrow">Built by students</p><h2 style="margin-top:.6rem;font-size:var(--step-2)">Help us grow it</h2>
   <p style="color:var(--muted);margin-top:1rem">SWABUD is built with students. Campus ambassadors, opportunity researchers, content creators, designers and developers help classmates across Nepal find opportunities they would otherwise miss.</p>
   <p style="margin-top:1.25rem"><a class="link-arrow" href="join.html">See volunteer roles {icon("arrow")}</a></p></div>
 </div></section>
 <section class="section" id="partners" style="scroll-margin-top:80px"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Partners</p><h2>Our partners</h2><p>Student communities, colleges and organizations that help SWABUD reach students across Nepal.</p></div>
-  <a class="link-arrow" href="organizers.html#partner-form">Become a partner {icon("arrow")}</a></div>
+  <a class="link-arrow" href="contact.html#contact-form">Become a partner {icon("arrow")}</a></div>
   <div class="partner-grid">{partner_cards()}</div>
 </div></section>
 <section class="section section-alt"><div class="wrap split">
@@ -2405,7 +2355,7 @@ def build_admin_data():
 
 if __name__ == "__main__":
     paths = [build_home(), build_directory(), build_tools(), build_check(), build_quote(), build_demand(), build_poster(), build_passport(), build_ended(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
-             build_submit(), build_organizers(), build_join(), build_about(), build_contact(),
+             build_submit(), build_join(), build_about(), build_contact(),
              build_login(), build_signup(), build_forgot(), build_profile()]
     paths += build_legal()
     for o in OPPS:
