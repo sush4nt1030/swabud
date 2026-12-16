@@ -177,7 +177,7 @@
       '<a href="opportunities.html#' + o.category + '">' + esc(c[2]) + '</a><span aria-hidden="true">/</span><span aria-current="page">' + esc(o.title) + "</span></nav>" +
       '<p class="eyebrow">' + esc(c[1]) + "</p><h1>" + esc(o.title) + "</h1>" +
       '<div class="meta">' + pill(o) + '<span class="countdown" style="color:#DCE4EF" data-countdown' + (cd ? "" : " hidden") + ">" + esc(cd) + "</span></div>" +
-      '<p class="org">By ' + esc(o.organizer) + "</p></div></div></section>" +
+      '<p class="org">By ' + esc(o.organizer) + '</p><div class="org-chip-slot" data-org-chip="' + esc(o.slug) + '" hidden></div></div></div></section>' +
       '<section class="section" style="padding-top:2.25rem"><div class="wrap detail"><article class="prose">' +
       '<p style="font-size:1.12rem;color:var(--ink)">' + esc(o.summary) + "</p>" +
       "<h2>Who can apply</h2><p>" + esc(o.who) + "</p><h2>Dates</h2><p>" + esc(o.dates || shortWhen(o)) + "</p>" +
@@ -368,6 +368,7 @@
       var d = document.querySelector('meta[name="description"]'); if (d) d.setAttribute("content", o.summary.slice(0, 155));
       after();
       related(o);
+      if (SW.orgs) SW.orgs.paintChips();
     }
     if (!live) {
       /* once the site has been rebuilt the listing has a static page: send people there */

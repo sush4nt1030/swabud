@@ -212,6 +212,7 @@
       tab("new", icon("plus") + "Add opportunity", "", "adm-add") +
       tab("subs", icon("send") + "Submissions", ' <span class="adm-count' + (pend ? " hot" : "") + '">' + pend + "</span>") +
       tab("members", icon("users") + "Members & activity") +
+      tab("orgs", icon("briefcase") + "Organizers", SW.adminOrgsWaiting == null ? "" : ' <span class="adm-count' + (SW.adminOrgsWaiting ? " hot" : "") + '">' + SW.adminOrgsWaiting + "</span>") +
       tab("proofs", icon("check") + "Passport proofs", ' <span class="adm-count' + (pendProofs() ? " hot" : "") + '">' + pendProofs() + "</span>") +
       tab("publish", icon("spark") + "Publishing") +
       '</nav><div class="adm-who">' + (S.store && S.store.demo ? '<span class="adm-mode">Preview mode · saved in this browser</span>' : "") +
@@ -362,11 +363,12 @@
   }
   function editorView(f) {
     S.form = f;
-    var title = f.isNew ? (f.submissionId ? "New listing from a submission" : "Add an opportunity") : "Edit listing";
+    var title = f.isNew ? (f.submissionId ? "New listing from a submission" : (f.orgEventId ? "New listing from an organizer" : "Add an opportunity")) : "Edit listing";
     var lead = "";
     if (f.origin === "site") lead = '<div class="adm-info">This listing is already on the site. When you publish, your version replaces it straight away, and the static page is rebuilt within 30 minutes.</div>';
     if (f.origin === "removed") lead = '<div class="adm-warn">This listing was removed from the site. Publish to bring it back.</div>';
     if (f.submissionId) lead = '<div class="adm-info">Filled in from a student submission. Check every detail on the official page before you publish; the submission is marked Published automatically.</div>';
+    if (f.orgEventId) lead = '<div class="adm-info">Filled in from an event sent by the organizer <strong>' + esc(f.orgName || "") + "</strong>. Check every detail on the official page before you publish. Publishing links the listing to their organizer page and shows it as live in their dashboard.</div>";
     var catOpts = CATS.map(function (c) { return [c[0], c[1]]; });
     var levelList = '<datalist id="levels">' + S.levels.map(function (l) { return '<option value="' + esc(l) + '">'; }).join("") + "</datalist>";
     var html = '<div class="adm-editor"><form class="adm-form" id="adm-form" novalidate>' +
@@ -511,6 +513,13 @@
       var after = f.submissionId && status === "published" ? S.store.updateSub(f.submissionId, { status: "published" }).then(function () {
         S.subs.forEach(function (s) { if (s.id === f.submissionId) s.status = "published"; });
       }).catch(function () { toast("Listing published. Mark the submission as published in the Submissions tab."); }) : Promise.resolve();
+      /* an organizer's event (assets/js/admin-orgs.js): mark it published and link the listing to their organizer page */
+      if (f.orgEventId && status === "published" && SW.orgs) {
+        after = after.then(function () {
+          return SW.orgs.api.adminPublishEvent(f.orgEventId, saved.slug).then(function () { f.orgEventId = null; if (SW.adminOrgsChanged) SW.adminOrgsChanged(); })
+            .catch(function () { toast("Listing published, but it couldn't be linked to the organizer. Link it in the Organizers tab."); });
+        });
+      }
       return after.then(function () {
         if (L.refresh) L.refresh().catch(function () { /* the site picks it up on the next visit */ });
         S.busy = false;
@@ -760,6 +769,9 @@
   /* ---------- helpers for extra admin sections (assets/js/admin-insights.js) ---------- */
   SW.adminKit = {
     shell: shell, esc: esc, icon: icon, when: when, fdate: fdate, stamp: stamp, toast: toast, modal: modal, errText: errText, isSetupError: isSetupError, base: BASE, go: go,
+    editorView: editorView, blank: blank, slugify: slugify, datesText: datesText, confirmBox: function (t, x, ok, fn, danger) { confirmBox(t, x, ok, fn, danger); },
+    taken: function (slug) { return !!find(slug); },
+    all: function () { return entries().filter(function (e) { return e.kind !== "draft"; }).map(function (e) { return { slug: e.slug, title: e.d.title }; }); },
     title: function (slug) {
       var e = find(slug); if (e) return e.d.title;
       var st = S.statics.filter(function (o) { return o.slug === slug; })[0]; return st ? st.title : slug;

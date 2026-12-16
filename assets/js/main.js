@@ -4,6 +4,9 @@
   /* Short Passport links: swabud.tech/u/<handle> has no page of its own, so the 404 page sends it on to passport.html?u=<handle> */
   var short = /^\/u\/([a-z0-9-]{3,30})\/?$/i.exec(location.pathname);
   if (short) { location.replace("/passport.html?u=" + short[1].toLowerCase()); return; }
+  /* and swabud.tech/org/<slug> to an organizer's page, org.html?o=<slug> */
+  var orgShort = /^\/org\/([a-z0-9-]{3,40})\/?$/i.exec(location.pathname);
+  if (orgShort) { location.replace("/org.html?o=" + orgShort[1].toLowerCase()); return; }
 
   /* Every form on the site is delivered to this inbox through FormSubmit.
      The first submission sends an activation email to info@swabud.tech: click "Activate Form" once.
@@ -427,8 +430,11 @@
       });
       var by = member ? sortIn.value : "deadline";
       function target(c) { var t = c.getAttribute("data-live-target"); return t ? Number(t) : 9e15; }
+      /* listings an organizer featured (assets/js/orgs.js) come first, labelled Sponsored, while they're not closed */
+      function pin(c) { return c.getAttribute("data-featured") === "1" && c.getAttribute("data-live-status") !== "closed" ? 0 : 1; }
       var sorted = cards.slice().sort(function (a, b) {
         if (by === "az") return a.dataset.title.localeCompare(b.dataset.title);
+        if (pin(a) !== pin(b)) return pin(a) - pin(b);
         if (by === "reco" && SW.recoScore) return SW.recoScore(b) - SW.recoScore(a) || (RANK[a.getAttribute("data-live-status")] || 0) - (RANK[b.getAttribute("data-live-status")] || 0) || target(a) - target(b);
         if (by === "verified") return (b.dataset.verified || "").localeCompare(a.dataset.verified || "") || a.dataset.title.localeCompare(b.dataset.title);
         var ra = RANK[a.getAttribute("data-live-status")] || 0, rb = RANK[b.getAttribute("data-live-status")] || 0;

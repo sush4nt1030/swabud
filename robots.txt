@@ -3,5 +3,6 @@ Allow: /
 Disallow: /_source/
 Disallow: /supabase/
 Disallow: /admin.html
+Disallow: /organizer.html
 
 Sitemap: https://swabud.tech/sitemap.xml
