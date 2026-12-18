@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-18",
+ "generated": "2026-12-19",
  "count": 136,
  "opportunities": [
   {
@@ -2226,7 +2226,7 @@
    "deadline": "2026-12-18",
    "free": false,
    "verified": "2026-12-12",
-   "status": "closing",
+   "status": "closed",
    "url": "https://swabud.tech/opportunities/hackfest-2026-ltu.html"
   },
   {
@@ -2243,7 +2243,7 @@
    "deadline": "",
    "free": true,
    "verified": "2026-12-12",
-   "status": "open",
+   "status": "live",
    "url": "https://swabud.tech/opportunities/catalyst-2026-biratnagar.html"
   },
   {
