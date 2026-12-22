@@ -43,7 +43,7 @@ LABELS = {"open": "Open", "closing": "Closing soon", "live": "Happening now", "u
 REGIONS = {"nepal": "In Nepal", "online": "Online", "abroad": "Abroad"}
 RANK = {"closing": 0, "live": 1, "open": 2, "rolling": 3, "upcoming": 4, "recurring": 5, "closed": 6}
 
-FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Geist:wght@400..700&display=swap"
 
 # ---------------------------------------------------------------- icons
 ICONS = {
@@ -294,8 +294,7 @@ def header(active, pre):
 <header class="site-header">
   <div class="wrap nav">
     <a class="brand" href="{pre}index.html" aria-label="SWABUD home">
-      <img class="logo-on-light" src="{pre}assets/img/logo-wordmark.svg" alt="SWABUD" width="148" height="22">
-      <img class="logo-on-dark" src="{pre}assets/img/logo-wordmark-white.svg" alt="SWABUD" width="148" height="22">
+      <img src="{pre}assets/img/logo-wordmark-white.svg" alt="SWABUD" width="148" height="22">
     </a>
     <nav class="nav-menu" id="nav-menu" aria-label="Main">
       <ul class="nav-links">{links}</ul>
@@ -464,10 +463,9 @@ def page_head(eyebrow, h1, lead, crumbs=None, extra=""):
     if crumbs:
         parts = [f'<a href="{h}">{e(t)}</a>' if h else f'<span aria-current="page">{e(t)}</span>' for h, t in crumbs]
         cr = '<nav class="crumbs" aria-label="Breadcrumb">' + '<span aria-hidden="true">/</span>'.join(parts) + "</nav>"
-    return f"""<section class="page-head">
+    return f"""<section class="page-head navy">
   <div class="wrap">
     {cr}
-    {f'<p class="eyebrow">{e(eyebrow)}</p>' if eyebrow else ''}
     <h1>{h1}</h1>
     {f'<p>{lead}</p>' if lead else ''}
     {extra}
@@ -702,6 +700,23 @@ def board_row(o):
   <div class="ob-save">{save_btn(o)}</div>
 </li>"""
 
+DEP_VERB = {"Closes": "Closes in", "Starts": "Starts in", "Opens": "Opens in", "Ends": "Ends in"}
+
+def flaps(text):
+    """Split-flap tiles: one tile per character, a gap for a space."""
+    return "".join('<span class="flap-gap"></span>' if ch == " " else f'<span class="flap">{e(ch)}</span>' for ch in text)
+
+def dep_row(o):
+    """A row on the home page departures board."""
+    s_, target, verb, _ = phase(o)
+    x = target.date()
+    when = f"{x.day:02d} {x.strftime('%b').upper()}"
+    return f"""<li class="dep-row" {data_attrs(o)} data-slug="{o['slug']}">
+  <span class="dep-flaps" aria-label="{x.day} {x.strftime('%B')}">{flaps(when)}</span>
+  <span class="dep-main"><a href="opportunities/{o['slug']}.html">{e(o['title'])}</a><small><span>{e(CAT[o['category']][2])}</span><span>{e(short_where(o))}</span></small></span>
+  <span class="dep-count"><small data-dep-verb>{DEP_VERB.get(verb, verb)}</small><b data-dep-count>{e(countdown(o).split(" in ", 1)[-1])}</b></span>
+</li>"""
+
 def build_home():
     n = counts()
     live = [o for o in sorted_opps() if status_now(o) != "closed"]
@@ -710,11 +725,9 @@ def build_home():
                    for k, label, _ in BOARD_TABS)
     rows = "".join(board_row(o) for o in live)
     cat_counts = {c[0]: sum(1 for o in live if o["category"] == c[0]) for c in CATS}
-    tiles = "".join(f"""<a class="cat-tile" href="opportunities.html#{cid}">
-  <span class="cat-icon">{icon(ic)}</span>
-  <span><h3>{e(label)}</h3><p>{e(desc)}</p></span>
-  <span class="cat-count">{cat_counts[cid]}</span>
-</a>""" for cid, label, short, desc, ic in CATS)
+    tiles = "".join(f"""<li><a href="opportunities.html#{cid}">
+  <span class="ci-name">{e(label)}</span><span class="ci-desc">{e(desc)}</span><span class="ci-count">{cat_counts[cid]}</span>
+</a></li>""" for cid, label, short, desc, ic in CATS)
     perks = [("bookmark", "Save and track", "Save any listing and follow it from Saved to Applied to Accepted."),
              ("clock", "Deadline heads-up", "See what closes this week and what's new since your last visit."),
              ("list", "Full details", "Official links, how to apply, costs, benefits and the full calendar."),
@@ -722,29 +735,32 @@ def build_home():
     perk_html = "".join(f'<li><span class="acct-ic">{icon(i)}</span><span><strong>{e(t)}</strong><span>{e(d_)}</span></span></li>' for i, t, d_ in perks)
     interest = "".join(f'<label class="chip-check"><input type="checkbox" name="interests" value="{e(c[2])}"><span>{e(c[2])}</span></label>' for c in CATS)
     opts_cat = "".join(f'<option value="{c[0]}">{e(c[2])}</option>' for c in CATS)
-    glance = [("closing", "Closing this week", "closing", "warn"), ("live", "Happening now", "live", "ok"), ("open", "Open for applications", "open", "lime"), ("upcoming", "Coming up", "upcoming", "info")]
-    glance_html = "".join(f'<li><button type="button" class="glance-item glance-{tone}" data-board-jump="{k}"><b data-board-count="{k}">{st[k]}</b><span>{e(t)}</span></button></li>' for k, t, _, tone in glance)
+    upcoming = sorted([o for o in live if phase(o)[1]], key=lambda o: phase(o)[1])[:6]
+    dep_rows = "".join(dep_row(o) for o in upcoming)
+    hero_cats = "".join(f'<li><a href="opportunities.html#{c[0]}">{e(c[2])}<span>{cat_counts[c[0]]}</span></a></li>' for c in CATS)
     body = f"""
-<section class="home-hero"><div class="wrap home-hero-grid">
-  <div>
-    <p class="eyebrow">For students in Nepal</p>
-    <h1>Every verified opportunity, in one place.</h1>
-    <p class="hero-lead">Hackathons, CTFs, fellowships, scholarships, events, free courses and volunteering, collected from official sources, checked by SWABUD and kept up to date until they close.</p>
-    <form class="hero-search" id="hero-search" role="search">
-      <label class="visually-hidden" for="hero-q">Search opportunities</label>
-      <span class="hero-search-field">{icon("search")}<input id="hero-q" name="q" type="search" placeholder="Search: free CTF, AI hackathon, scholarship..." autocomplete="off"></span>
-      <label class="visually-hidden" for="hero-cat">Category</label>
-      <select id="hero-cat" name="cat"><option value="">All categories</option>{opts_cat}</select>
-      <button class="btn btn-lime" type="submit">Search</button>
-    </form>
-    <p class="hero-note">{icon("check")}Checked against the organizer's own page · Last updated {fdate(BUILD_DATE.isoformat())}</p>
+<section class="navy home-hero">
+  <div class="wrap home-hero-grid">
+    <div class="hero-copy">
+      <h1 class="hero-title">Catch it before it closes.</h1>
+      <p class="hero-lead">Hackathons, CTFs, scholarships, fellowships and events for students in Nepal. Every listing is checked at the source and counts down in Nepal time.</p>
+      <form class="hero-search" id="hero-search" role="search">
+        <label class="visually-hidden" for="hero-q">Search opportunities</label>
+        <span class="hero-search-field">{icon("search")}<input id="hero-q" name="q" type="search" placeholder="Try: free CTF, AI hackathon, scholarship" autocomplete="off"></span>
+        <label class="visually-hidden" for="hero-cat">Category</label>
+        <select id="hero-cat" name="cat"><option value="">All categories</option>{opts_cat}</select>
+        <button class="btn btn-lime" type="submit">Search</button>
+      </form>
+      <ul class="hero-cats" aria-label="Browse by category">{hero_cats}</ul>
+    </div>
+    <div class="dep-board" aria-label="Next deadlines">
+      <div class="dep-head"><span class="dep-title"><i class="dep-live" aria-hidden="true"></i>Next deadlines</span><span class="dep-clock">Kathmandu <b data-npt-clock>{BUILD_DATE.strftime("%d %b")}</b></span></div>
+      <ol class="dep-list">{dep_rows}</ol>
+      <a class="dep-foot" href="#board">See all {n['total']} on the board</a>
+    </div>
   </div>
-  <aside class="glance" aria-label="Right now on SWABUD">
-    <p class="glance-title">Right now on SWABUD</p>
-    <ul>{glance_html}</ul>
-    <p class="glance-foot"><b>{n['nepal']}</b> in Nepal · <b>{n['free']}</b> free to join · <b>{N_SOURCES}</b> official sources watched</p>
-  </aside>
-</div></section>
+  <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="ridge-fill" d="M0 104 L70 92 L120 98 L180 66 L222 80 L268 38 L304 60 L344 50 L392 86 L446 72 L506 16 L548 48 L590 42 L640 78 L700 58 L752 92 L812 54 L862 26 L910 62 L968 50 L1020 84 L1080 68 L1130 94 L1190 60 L1250 80 L1310 46 L1370 88 L1440 76 L1440 120 L0 120 Z"/><path class="ridge-line" d="M0 104 L70 92 L120 98 L180 66 L222 80 L268 38 L304 60 L344 50 L392 86 L446 72 L506 16 L548 48 L590 42 L640 78 L700 58 L752 92 L812 54 L862 26 L910 62 L968 50 L1020 84 L1080 68 L1130 94 L1190 60 L1250 80 L1310 46 L1370 88 L1440 76"/></svg>
+</section>
 
 <section class="section board-section" id="board"><div class="wrap">
   <div class="section-head"><div><h2>Opportunities</h2><p>Sorted by what needs your attention first. Statuses and countdowns update by themselves in Nepal time.</p></div>
@@ -763,17 +779,17 @@ def build_home():
   </div>
 </div></section>
 
-<section class="section section-alt"><div class="wrap">
-  <div class="section-head"><div><h2>Browse by category</h2><p>From your first CTF to a fully funded master's degree.</p></div></div>
-  <div class="cat-grid">{tiles}</div>
+<section class="section cat-index-sec"><div class="wrap">
+  <div class="section-head"><div><h2>Eight ways in</h2><p>From your first CTF to a fully funded master's degree. The number is what's open or coming up right now.</p></div></div>
+  <ol class="cat-index">{tiles}</ol>
 </div></section>
 
 <section class="section acct-band" data-auth-out><div class="wrap acct-grid">
   <div>
-    <h2>A free account opens everything</h2>
+    <h2>One free account. Every deadline, tracked.</h2>
     <p>Browse as a visitor, or sign up free with Google or email in under a minute. Your own dashboard keeps your saved listings, applications and deadlines in one place.</p>
     <div class="acct-actions">
-      <a class="btn btn-lime btn-lg" href="signup.html">{icon("user")}Create a free account</a>
+      <a class="btn btn-navy btn-lg" href="signup.html">Create a free account</a>
       <a class="btn btn-ghost btn-lg" href="login.html">Sign in</a>
     </div>
   </div>
@@ -1033,7 +1049,7 @@ def passport_promo():
     li = "".join(f"<li>{icon(i)}<span>{t}</span></li>" for i, t in pts)
     return f"""<section class="navy pp-promo"><div class="navy-pattern"></div><div class="wrap pp-promo-grid">
   <div>
-    <p class="eyebrow">New · free for every student</p>
+    <p class="eyebrow">Free for every student</p>
     <h2>Your SWABUD Passport</h2>
     <p class="pp-promo-lead">One link that shows everything you've done. Put it on your CV, your LinkedIn and every application.</p>
     <ul class="pp-promo-list">{li}</ul>
@@ -2403,8 +2419,8 @@ def build_extras(paths):
 # ---------------------------------------------------------------- admin panel and live listings
 def build_listing_shell():
     """listing.html?id=<slug>: shows a listing published from the admin panel before the next rebuild (assets/js/live.js)."""
-    body = f"""<div id="live-listing"><section class="page-head"><div class="wrap">
-  <p class="eyebrow">Opportunities</p><h1>Loading this listing...</h1><p>One moment while we fetch the latest details.</p>
+    body = f"""<div id="live-listing"><section class="page-head navy"><div class="wrap">
+  <h1>Loading this listing...</h1><p>One moment while we fetch the latest details.</p>
 </div></section></div>
 <template id="tpl-google">{GOOGLE_G}</template>"""
     return page("listing.html", "Opportunity", "An opportunity listed on SWABUD.", body, "opportunities.html", noindex=True, page_id="listing", scripts=("postmaker.js", "planner.js"))

@@ -172,10 +172,10 @@
     var verified = o.verified ? fdate(o.verified) : "General listing, not individually dated";
     var report = "mailto:info@swabud.tech?subject=" + encodeURIComponent("Listing report: " + o.title) + "&body=" + encodeURIComponent("Listing: " + share + "\n\nWhat's wrong:\n");
     return "<div " + attrs(o) + ">" +
-      '<section class="page-head"><div class="wrap">' +
+      '<section class="page-head navy"><div class="wrap">' +
       '<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><a href="opportunities.html">Opportunities</a><span aria-hidden="true">/</span>' +
       '<a href="opportunities.html#' + o.category + '">' + esc(c[2]) + '</a><span aria-hidden="true">/</span><span aria-current="page">' + esc(o.title) + "</span></nav>" +
-      '<p class="eyebrow">' + esc(c[1]) + "</p><h1>" + esc(o.title) + "</h1>" +
+      "<h1>" + esc(o.title) + "</h1>" +
       '<div class="meta">' + pill(o) + '<span class="countdown" data-countdown' + (cd ? "" : " hidden") + ">" + esc(cd) + "</span></div>" +
       '<p class="org">By ' + esc(o.organizer) + "</p></div></section>" +
       '<section class="section" style="padding-top:2.25rem"><div class="wrap detail"><article class="prose">' +
@@ -347,7 +347,7 @@
     var id = param("id"), live = param("live") === "1", row = null;
     rows.forEach(function (r) { if (r.slug === id) row = r; });
     function message(h, p) {
-      host.innerHTML = '<section class="page-head"><div class="wrap"><p class="eyebrow">Opportunities</p><h1>' + h + "</h1><p>" + p +
+      host.innerHTML = '<section class="page-head navy"><div class="wrap"><h1>' + h + "</h1><p>" + p +
         '</p><div style="margin-top:1.25rem"><a class="btn btn-lime" href="opportunities.html">Browse opportunities ' + icon("arrow") + "</a></div></div></section>";
     }
     if (!row) {

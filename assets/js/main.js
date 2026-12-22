@@ -390,6 +390,50 @@
     document.addEventListener("swabud:auth", bApply);
   }
 
+  /* ---------- home: the departures board (hero) ----------
+     Split-flap date tiles flip into place once on load, then each countdown ticks every second. */
+  var dep = document.querySelector(".dep-board");
+  if (dep) {
+    var DEP_VERB = { Closes: "Closes in", Opens: "Opens in", Starts: "Starts in", Ends: "Ends in" };
+    var depClock = dep.querySelector("[data-npt-clock]");
+    var depText = function (ms) {
+      var s = Math.max(0, Math.floor(ms / 1000));
+      var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+      return d ? d + "d " + pad(h) + "h " + pad(m) + "m" : pad(h) + "h " + pad(m) + "m " + pad(s % 60) + "s";
+    };
+    var depTick = function () {
+      var now = Date.now();
+      if (depClock) {
+        var k = new Date(now + NPT_OFFSET);
+        depClock.textContent = pad(k.getUTCHours()) + ":" + pad(k.getUTCMinutes());
+      }
+      each(".dep-row", function (row) {
+        var ph = phase(dataOf(row), now);
+        if (!ph.t) { row.hidden = true; return; }
+        row.setAttribute("data-live-status", ph.s);
+        var v = row.querySelector("[data-dep-verb]"), c = row.querySelector("[data-dep-count]");
+        if (v) v.textContent = DEP_VERB[ph.v] || ph.v;
+        if (c) c.textContent = depText(ph.t - now);
+      }, dep);
+    };
+    depTick();
+    setInterval(depTick, 1000);
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!still) {
+      var GLYPHS = "0123456789ABCDEFGHIJKLMNOPRSTUVY";
+      each(".flap", function (f, i) {
+        var final = f.textContent, n = 6 + (i % 7), k = 0;
+        var step = function () {
+          if (k >= n) { f.textContent = final; f.classList.remove("is-flipping"); return; }
+          f.textContent = GLYPHS.charAt(Math.floor(Math.random() * GLYPHS.length));
+          f.classList.remove("is-flipping"); void f.offsetWidth; f.classList.add("is-flipping");
+          k++; setTimeout(step, 55);
+        };
+        setTimeout(step, 120 + i * 18);
+      }, dep);
+    }
+  }
+
   /* ---------- directory ---------- */
   var dir = document.getElementById("directory");
   if (dir) {

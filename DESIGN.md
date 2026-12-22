@@ -1,64 +1,54 @@
 # SWABUD design system
 
-The look of swabud.tech: calm, readable and trustworthy, like a well-run notice board.
-The brand stays navy and lime (from the logo). Navy carries text and structure, lime marks
-the one thing to do next. Every value below lives as a CSS variable in `assets/css/style.css`
-(`:root`), with a dark-mode value. Pages use the variable names, never raw values.
+SWABUD's job is to get students in Nepal to an opportunity before it closes. The look borrows from a
+departures board: a deep night-indigo top with big type, live countdowns on split-flap tiles, and clean
+light pages underneath for reading. Navy and lime come from the logo; Nepal-flag crimson marks urgency.
+Every value below is a CSS variable in `assets/css/style.css` (`:root`), with a dark-mode value where it changes.
 
 ## Color
 
-| Token | Light | Dark | Role |
-|---|---|---|---|
-| `--bg` | `#FFFFFF` | `#0B1220` | Page background |
-| `--surface` | `#FFFFFF` | `#111A2B` | Cards, panels, inputs |
-| `--surface-2` | `#F5F7FA` | `#0E1727` | Alternate sections, page heads, table heads |
-| `--ink` | `#0F1B2D` | `#E9EEF5` | Headings and strong text |
-| `--ink-2` | `#334155` | `#C7D1DE` | Body text |
-| `--muted` | `#5B6779` | `#97A4B7` | Secondary text, labels (5.6:1 on white) |
-| `--line` / `--line-strong` | `#E4E9F0` / `#CBD5E1` | `#1E2A3F` / `#2C3B55` | Borders and dividers |
-| `--navy` | `#0F1B2D` | `#0A1322` | Footer, dark promo bands, app sidebar |
-| `--lime` | `#C6F36A` | same | Primary buttons (navy text on lime), active marks |
-| `--lime-ink` | `#3F6B0C` | `#C6F36A` | Lime-coloured text and icons on light backgrounds |
-| `--ok`, `--warn`, `--info`, `--closed` | green, amber, blue, grey | lighter tints | Listing status: Open, Closing soon, Upcoming, Closed |
-| `--focus` | `#2563EB` | `#8CB0FF` | Keyboard focus ring |
-
-Rules: one primary action per view, in lime. Secondary actions are outlined. Status colours
-are used only for status. No gradients on text, no glass effects.
+| Token | Value | Role |
+|---|---|---|
+| `--night` | `#0A1633` | Header, page tops, hero, footer, dashboard sidebar (same in both themes) |
+| `--night-2` / `--night-line` | `#12214B` / `#24376B` | Panels and lines on night |
+| `--on-night` / `--on-night-muted` | `#EEF2FB` / `#9DAACB` | Text on night |
+| `--lime` | `#C6F36A` | The one primary action per view (navy text on lime), live and open marks |
+| `--crimson` | `#D7193A` (light) `#FF5A6E` (on night) | Closing soon, last hours, errors. Never decoration |
+| `--bg` / `--surface` / `--surface-2` | `#FFFFFF` / `#FFFFFF` / `#F2F4FA` | Light reading areas (dark: `#0A1633` / `#101E44` / `#0D1A3B`) |
+| `--ink` / `--ink-2` / `--muted` | `#0A1633` / `#2C3859` / `#5C6886` | Text on light (dark: `#EEF2FB` / `#C9D2EA` / `#94A2C6`) |
+| `--line` / `--line-strong` | `#E2E6F1` / `#C8CFE3` | Borders |
+| Status | ok green, crimson, info blue, closed grey | Open, Closing soon, Upcoming, Closed |
 
 ## Typography
 
-- Headings: **Plus Jakarta Sans** 700 and 800, letter-spacing -0.02em, line-height 1.15.
-- Body and UI: **Inter** 400, 500, 600, 700. Body 16px, line-height 1.65, lines up to about 70 characters.
-- Numbers (dates, counts, countdowns) use tabular figures, not a monospace font.
-- Scale: 14px (`--step--1`), 16px (`--step-0`), 18px (`--step-1`), 22 to 28px (`--step-2`),
-  28 to 40px (`--step-3`), 36 to 56px (`--step-4`).
-- Labels and small headings are sentence case. Uppercase only for tiny badges like "New".
+- Display: **Bricolage Grotesque**, 700 to 800, slightly condensed (`font-stretch: 86%`), tight tracking
+  (-0.04em at hero size). Used for headings, card titles and big numbers. Headlines are the visual.
+- Text and UI: **Geist** 400 to 700, body 17px with 1.6 line height, lines under 75 characters.
+- Numbers (dates, countdowns) use tabular figures. No monospace UI labels, no all-caps labels.
+- Scale: hero 52 to 116px, h1 36 to 64px, h2 30 to 52px, h3 19px, body 17px, small 14px.
 
-## Spacing and layout
+## Layout
 
-- 4px base: 4, 8, 12, 16, 24, 32, 48, 64, 96.
-- Content width 1200px (`--wrap`), side gutter 16 to 32px. Prose up to 42rem.
-- Sections: 56 to 88px top and bottom. Cards: 20 to 24px padding.
-
-## Shape and depth
-
-- Radius: 8px (`--radius-sm`) for inputs and small buttons, 14px (`--radius`) for cards, pill for chips and status.
-- Shadows: one soft shadow (`--shadow`) for raised cards on hover and menus. Borders do most of the work.
+- Left-aligned everywhere. Content width 1240px, gutter 16 to 40px.
+- Rhythm: night top (header + page head or hero), light content, one lime band on the home page, night footer.
+- Sections 64 to 112px apart. Cards 20px radius, inputs 12px, buttons and chips are pills.
 
 ## Components
 
-- **Buttons**: `btn-lime` (primary), `btn-navy` (strong secondary), `btn-ghost` (outlined), all 44px tall,
-  10px radius, with hover, focus ring and disabled states. `btn-sm` is 36px.
-- **Header**: logo, up to six links, theme switch and one **Sign in** button. Signed in, it becomes
-  the person's avatar and "Dashboard".
-- **Page head**: light band (`--surface-2`) with breadcrumbs, title and one line of lead text.
-- **Opportunity row**: date block, title, organizer, status pill, place, cost and countdown, in one line on
-  desktop and stacked on phones. Cards are used where there is more to show.
-- **Dashboards** (student and admin): their own app layout with a navy sidebar, a top bar and a light work
-  area. No public header or footer inside a dashboard.
-- **Forms**: labels above inputs, 44px inputs, errors in the warn colour under the field.
+- **Split-flap tiles**: dates and countdowns in the hero board and the listing rows sit on small night
+  tiles with a hairline across the middle. This is the signature element; it appears nowhere else.
+- **Buttons**: lime pill (primary), night pill (strong secondary), outline pill (quiet). 46px tall.
+- **Header**: night, white logo, up to eight links, theme switch, one lime **Sign in**. Signed in: avatar and "Dashboard".
+- **Page head**: night band with breadcrumbs, a large display title and one line of lead text.
+- **Category index**: the eight categories as large type rows with live counts, not identical cards.
+- **Dashboards**: night sidebar, light top bar and work area, no public header or footer.
+
+## Motion
+
+- One moment: on the home page the departures board flips its tiles into place once, then the
+  seconds tick. Everything else only moves in answer to a click. `prefers-reduced-motion` turns the flip off.
 
 ## Imagery and icons
 
-- One line-icon set (the SVG sprite in `build.py`, 1.8px stroke). No emoji as icons.
-- Real partner logos only. No stock photos or illustrations of people.
+- One line-icon set (the SVG sprite in `build.py`). A single Himalaya ridge line under the hero.
+- Real partner logos only. No stock photos, no gradients on text, no glass effects.
