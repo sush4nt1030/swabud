@@ -138,7 +138,7 @@
       perks.map(function (p) { return "<li>" + icon("check") + "<span>" + esc(p) + "</span></li>"; }).join("") + "</ul>" +
       '<div class="gate-actions"><button class="btn btn-google" type="button" data-google-signin data-next="' + esc(next) + '">' + googleG() + "Continue with Google</button>" +
       '<a class="btn btn-lime" href="signup.html" data-set-next="' + esc(next) + '">' + icon("user") + "Create a free account</a>" +
-      '<a class="btn btn-ghost" href="login.html" data-set-next="' + esc(next) + '">Log in</a></div></div>';
+      '<a class="btn btn-ghost" href="login.html" data-set-next="' + esc(next) + '">Sign in</a></div></div>';
   }
   function tickerHTML() {
     var units = ["d", "h", "m", "s"].map(function (k, i) { return '<span><b data-u="' + k + '">00</b><i>' + ["days", "hrs", "min", "sec"][i] + "</i></span>"; }).join("");
@@ -172,12 +172,12 @@
     var verified = o.verified ? fdate(o.verified) : "General listing, not individually dated";
     var report = "mailto:info@swabud.tech?subject=" + encodeURIComponent("Listing report: " + o.title) + "&body=" + encodeURIComponent("Listing: " + share + "\n\nWhat's wrong:\n");
     return "<div " + attrs(o) + ">" +
-      '<section class="navy page-head"><div class="navy-pattern"></div><div class="wrap"><div class="frame">' +
+      '<section class="page-head"><div class="wrap">' +
       '<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><a href="opportunities.html">Opportunities</a><span aria-hidden="true">/</span>' +
       '<a href="opportunities.html#' + o.category + '">' + esc(c[2]) + '</a><span aria-hidden="true">/</span><span aria-current="page">' + esc(o.title) + "</span></nav>" +
       '<p class="eyebrow">' + esc(c[1]) + "</p><h1>" + esc(o.title) + "</h1>" +
-      '<div class="meta">' + pill(o) + '<span class="countdown" style="color:#DCE4EF" data-countdown' + (cd ? "" : " hidden") + ">" + esc(cd) + "</span></div>" +
-      '<p class="org">By ' + esc(o.organizer) + "</p></div></div></section>" +
+      '<div class="meta">' + pill(o) + '<span class="countdown" data-countdown' + (cd ? "" : " hidden") + ">" + esc(cd) + "</span></div>" +
+      '<p class="org">By ' + esc(o.organizer) + "</p></div></section>" +
       '<section class="section" style="padding-top:2.25rem"><div class="wrap detail"><article class="prose">' +
       '<p style="font-size:1.12rem;color:var(--ink)">' + esc(o.summary) + "</p>" +
       "<h2>Who can apply</h2><p>" + esc(o.who) + "</p><h2>Dates</h2><p>" + esc(o.dates || shortWhen(o)) + "</p>" +
@@ -203,7 +203,7 @@
       '<div class="members-only"><dt>Cost</dt><dd>' + esc(o.cost) + '</dd></div><div class="members-only"><dt>Benefits</dt><dd>' + esc(o.benefits) + "</dd></div>" +
       '<div class="members-only"><dt>Level</dt><dd>' + esc(o.level) + "</dd></div><div><dt>Last verified by SWABUD</dt><dd>" + esc(verified) + "</dd></div></dl>" +
       '<div class="actions"><div class="members-only members-content">' + go + "</div>" +
-      '<a class="btn btn-lime visitors-only" href="login.html" data-set-next="' + esc(pageUrl(o, false)) + '">' + icon("lock") + "Log in to apply</a>" +
+      '<a class="btn btn-lime visitors-only" href="login.html" data-set-next="' + esc(pageUrl(o, false)) + '">' + icon("lock") + "Sign in to apply</a>" +
       '<a class="btn btn-ghost visitors-only" href="signup.html" data-set-next="' + esc(pageUrl(o, false)) + '">Create a free account</a>' +
       saveBtn(o, "btn btn-ghost save-btn save-wide") + '<div class="members-only">' + calHTML + "</div></div></aside></div></section>" +
       '<section class="section section-alt" data-related hidden><div class="wrap"><div class="section-head"><div><p class="eyebrow">Keep exploring</p><h2>Related opportunities</h2></div>' +
@@ -347,8 +347,8 @@
     var id = param("id"), live = param("live") === "1", row = null;
     rows.forEach(function (r) { if (r.slug === id) row = r; });
     function message(h, p) {
-      host.innerHTML = '<section class="navy page-head"><div class="navy-pattern"></div><div class="wrap"><div class="frame"><p class="eyebrow">Opportunities</p><h1>' + h + "</h1><p>" + p +
-        '</p><div style="margin-top:1.25rem"><a class="btn btn-lime" href="opportunities.html">Browse opportunities ' + icon("arrow") + "</a></div></div></div></section>";
+      host.innerHTML = '<section class="page-head"><div class="wrap"><p class="eyebrow">Opportunities</p><h1>' + h + "</h1><p>" + p +
+        '</p><div style="margin-top:1.25rem"><a class="btn btn-lime" href="opportunities.html">Browse opportunities ' + icon("arrow") + "</a></div></div></section>";
     }
     if (!row) {
       if (!final) return;

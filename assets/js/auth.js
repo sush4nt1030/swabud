@@ -37,7 +37,7 @@
     if (err && err.code === "email_not_confirmed") return err;
     if (/invalid login credentials/i.test(m)) return fail("Email or password is incorrect.");
     if (/email not confirmed/i.test(m)) return fail("Your email isn't confirmed yet.", "email_not_confirmed");
-    if (/already registered|already been registered|user already exists/i.test(m)) return fail("An account with this email already exists. Log in instead, or reset your password.", "exists");
+    if (/already registered|already been registered|user already exists/i.test(m)) return fail("An account with this email already exists. Sign in instead, or reset your password.", "exists");
     if (/token has expired|invalid.*(otp|token)|otp.*(expired|invalid)/i.test(m)) return fail("That code is wrong or has expired. Check the latest email, or send a new code.");
     if (/rate limit|too many|security purposes|over_email_send_rate/i.test(m)) return fail("Too many attempts. Please wait a minute and try again.");
     if (/password should be|weak password|at least \d+ characters/i.test(m)) return fail("Choose a stronger password: at least 8 characters with letters and numbers.");
@@ -121,7 +121,7 @@
       },
       signUp: function (email, pw, meta) {
         var u = users()[email];
-        if (u && u.confirmed) return Promise.reject(fail("An account with this email already exists. Log in instead, or reset your password.", "exists"));
+        if (u && u.confirmed) return Promise.reject(fail("An account with this email already exists. Sign in instead, or reset your password.", "exists"));
         return hash(pw).then(function (h) {
           u = { id: (u && u.id) || uid(), email: email, name: meta.name, provider: "email", pw: h, confirmed: false, createdAt: new Date().toISOString(),
             profile: { full_name: meta.name, interests: meta.interests || [], alerts: false } };
@@ -272,7 +272,7 @@
           return c.auth.signUp({ email: email, password: pw, options: { data: { full_name: meta.name, interests: meta.interests || [] }, emailRedirectTo: redirectProfile } });
         }).then(function (r) {
           var u = r.data.user;
-          if (u && u.identities && u.identities.length === 0) throw fail("An account with this email already exists. Log in instead, or reset your password.", "exists");
+          if (u && u.identities && u.identities.length === 0) throw fail("An account with this email already exists. Sign in instead, or reset your password.", "exists");
           return { needsCode: !r.data.session, user: mapUser(u) };
         });
       },
@@ -404,13 +404,13 @@
     each("[data-auth-in]", function (el) { el.hidden = !u; });
     each("[data-account-btn]", function (a) {
       a.href = u ? a.getAttribute("data-href-in") : a.getAttribute("data-href-out");
-      a.setAttribute("aria-label", u ? "My profile" : "Log in or sign up");
+      a.setAttribute("aria-label", u ? "My profile" : "Sign in");
       var ic = a.querySelector("[data-account-icon]"), av = a.querySelector("[data-avatar]");
       if (ic) ic.hidden = !!u;
       if (av) { av.hidden = !u; if (u) paintAvatar(av, u); }
     });
     if (u) {
-      each(".nav-user [data-avatar], .profile-head [data-avatar]", function (el) { paintAvatar(el, u); });
+      each(".nav-user [data-avatar], .profile-head [data-avatar], .app-user [data-avatar]", function (el) { paintAvatar(el, u); });
       each("[data-user-name]", function (el) { el.textContent = firstName(u); });
       lsSet("swabud-user-cache", JSON.stringify({ name: u.name, email: u.email, avatar: u.avatar }));
     } else {
@@ -548,12 +548,22 @@
   });
 
   /* ---------- small form helpers ---------- */
-  function showStep(name) {
+  function showStep(name, noFocus) {
     each("[data-step]", function (s) { s.hidden = s.getAttribute("data-step") !== name; });
     var cur = document.querySelector('[data-step="' + name + '"]');
-    if (cur) { var f = cur.querySelector("input:not([type=hidden]):not([disabled])"); if (f) setTimeout(function () { f.focus(); }, 30); }
+    if (cur && !noFocus) { var f = cur.querySelector("input:not([type=hidden]):not([disabled])"); if (f) setTimeout(function () { f.focus(); }, 30); }
     window.scrollTo(0, 0);
   }
+  /* the Sign in / Create account switch: same page, the address follows the tab so it can be shared or reloaded */
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-auth-tab]");
+    if (!t) return;
+    var name = t.getAttribute("data-auth-tab");
+    showStep(name, true);
+    each('[data-step="' + name + '"] [data-auth-tab][role="tab"]', function (b) { if (b.getAttribute("data-auth-tab") === name) b.focus(); });
+    try { history.replaceState(null, "", (name === "signup" ? "signup.html" : "login.html") + location.search); } catch (x) { /* ignore */ }
+    document.title = (name === "signup" ? "Create an account" : "Sign in") + " | SWABUD";
+  });
   function err(form, msg) { var b = form.querySelector("[data-auth-error]"); if (!b) return; b.hidden = !msg; b.textContent = msg || ""; }
   function busy(btn, on) {
     if (!btn) return;
@@ -671,7 +681,7 @@
         busy(btn, false);
         if (!r.needsCode) { goNext("Welcome to SWABUD! Your account is ready."); return; }
         pendingEmail = email; setCodeEmail(email);
-        showStep("code"); demoCode("code", r.demoCode);
+        showStep("signup-code"); demoCode("signup-code", r.demoCode);
       }).catch(function (x) { busy(btn, false); err(form, x.message); });
     });
     codeForm.addEventListener("submit", function (e) {
@@ -794,8 +804,8 @@
     if (u && (PAGE === "login" || PAGE === "signup")) { goNext(); return; }
     if (u && PAGE === "submit") { location.replace(BASE + "profile.html#submit"); return; }
     if (u && PAGE === "saved") { location.replace(BASE + "profile.html#saved"); return; }
-    if (PAGE === "login") initLogin(b);
-    if (PAGE === "signup") initSignup(b);
+    /* login.html and signup.html carry the same card: sign in and create an account, on two tabs */
+    if (PAGE === "login" || PAGE === "signup") { initLogin(b); initSignup(b); }
     if (PAGE === "forgot") initForgot(b);
     readyResolve({ mode: MODE, user: u, backend: b });
   }).catch(function () {

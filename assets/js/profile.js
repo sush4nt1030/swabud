@@ -54,7 +54,7 @@
     if (!l) return;
     e.preventDefault();
     showTab(l.getAttribute("data-tab-link"));
-    window.scrollTo({ top: $(".tabs-bar").offsetTop - 70, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
   function hashTab() {
     var h = (location.hash || "").replace("#", "");
@@ -424,7 +424,7 @@
   A.ready.then(function (ctx) {
     $("[data-profile-loading]").hidden = true;
     if (ctx.mode === "off") {
-      $("[data-profile-off]").hidden = false; $(".tabs-bar").hidden = true; $(".profile-actions").hidden = true;
+      $("[data-profile-off]").hidden = false; $(".app-tablist").hidden = true; $(".profile-actions").hidden = true;
       $("[data-profile-sub]").textContent = "Accounts are being set up.";
       return;
     }

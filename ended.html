@@ -6,10 +6,10 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ended opportunities | SWABUD</title>
-<script src="assets/js/config.js?v=202612220622"></script>
-<script src="assets/js/theme.js?v=202612220622"></script>
-<meta name="swabud-build" content="202612220622">
-<meta name="swabud-built" content="2026-12-22T06:22:53+05:45">
+<script src="assets/js/config.js?v=202612221505"></script>
+<script src="assets/js/theme.js?v=202612221505"></script>
+<meta name="swabud-build" content="202612221505">
+<meta name="swabud-built" content="2026-12-22T15:05:45+05:45">
 <meta name="description" content="Hackathons, scholarships, events and programmes for students in Nepal whose dates have passed, kept for reference.">
 <link rel="canonical" href="https://swabud.tech/ended.html">
 <meta name="theme-color" content="#101C30">
@@ -29,8 +29,8 @@
 <link rel="alternate" type="application/rss+xml" title="SWABUD opportunities" href="https://swabud.tech/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=202612220622">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="assets/css/style.css?v=202612221505">
 
 </head>
 <body>
@@ -42,30 +42,28 @@
       <img class="logo-on-light" src="assets/img/logo-wordmark.svg" alt="SWABUD" width="148" height="22">
       <img class="logo-on-dark" src="assets/img/logo-wordmark-white.svg" alt="SWABUD" width="148" height="22">
     </a>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <ul class="nav-links"><li><a href="opportunities.html" aria-current="page">Opportunities</a></li><li class="members-only"><a href="calendar.html">Calendar</a></li><li class="members-only"><a href="learn.html">Learn</a></li><li class="members-only"><a href="career.html">Career</a></li><li><a href="tools.html">Student tools</a></li><li class="visitors-only"><a href="passport.html">Passport</a></li><li><a href="about.html">About</a></li><li class="visitors-only"><a href="contact.html">Contact</a></li></ul>
+      <div class="nav-menu-auth" data-auth-out><a class="btn btn-lime btn-block" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>Sign in or create an account</a></div>
+      <div class="nav-menu-auth" data-auth-in><a class="btn btn-navy btn-block" href="profile.html"><svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg>Open my dashboard</a></div>
+    </nav>
     <div class="nav-tools">
-      <a class="icon-btn" href="profile.html#saved" data-auth-in aria-label="Saved opportunities and tracker"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="count" data-saved-count hidden>0</span></a>
+      <a class="icon-btn nav-saved" href="profile.html#saved" data-auth-in aria-label="Saved opportunities and tracker"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="count" data-saved-count hidden>0</span></a>
       <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark mode" title="Light or dark mode"><span class="i-moon"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="i-sun"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></span></button>
-      <a class="icon-btn account-btn" href="login.html" data-account-btn data-href-in="profile.html" data-href-out="login.html" aria-label="Log in or sign up"><span data-account-icon><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><span class="avatar avatar-xs" data-avatar hidden></span></a>
+      <a class="btn btn-lime btn-sm nav-signin" href="login.html" data-auth-out>Sign in</a>
+      <a class="nav-user" href="profile.html" data-auth-in title="My dashboard"><span class="avatar" data-avatar></span><span class="nav-user-name">Dashboard</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>Menu</button>
     </div>
-    <nav class="nav-menu" id="nav-menu" aria-label="Main">
-      <ul class="nav-links"><li><a href="opportunities.html" aria-current="page">Opportunities</a></li><li><a href="tools.html">Student tools</a></li><li class="members-only"><a href="calendar.html">Calendar</a></li><li class="members-only"><a href="sources.html">Sources</a></li><li class="members-only"><a href="learn.html">Learn</a></li><li class="members-only"><a href="career.html">Career</a></li><li><a href="about.html">About</a></li><li class="visitors-only"><a href="index.html#partners">Partners</a></li><li class="visitors-only"><a href="contact.html">Contact</a></li></ul>
-      <div class="nav-auth" data-auth-out>
-        <a class="btn btn-ghost btn-sm" href="login.html">Log in</a>
-        <a class="btn btn-lime btn-sm" href="signup.html">Sign up</a>
-      </div>
-      <a class="nav-user" href="profile.html" data-auth-in title="My dashboard"><span class="avatar" data-avatar></span><span class="nav-user-name" data-user-name>Dashboard</span></a>
-    </nav>
   </div>
 </header>
-<main id="main"><section class="navy page-head"><div class="navy-pattern"></div>
-  <div class="wrap"><div class="frame">
+<main id="main"><section class="page-head">
+  <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><a href="opportunities.html">Opportunities</a><span aria-hidden="true">/</span><span aria-current="page">Ended</span></nav>
     <p class="eyebrow">Opportunities</p>
     <h1>Opportunities that have ended</h1>
     <p>13 listings whose deadline or event date has passed. Many run every year, so they are kept here for reference. For what you can apply to now, see all open opportunities.</p>
     
-  </div></div>
+  </div>
 </section>
 <section class="section" style="padding-top:2rem"><div class="wrap">
   <div class="card-grid"><article class="opp-card" data-opp data-base="open" data-opens="" data-deadline="2026-12-19" data-start="2027-01-08" data-end="2027-01-10" data-slug="bic-hackathon-v5" data-cat="hackathons" data-mode="inperson" data-region="nepal" data-free="0" data-place="bagmati outside" data-paid="0" data-level="Beginner to intermediate" data-title="bic hackathon v5.0" data-verified="2026-12-11" data-search="bic hackathon v5.0 boston international college (bic), chitwan a 48-hour hackathon for +2 and bachelor&#x27;s students from across nepal, held at boston international college in bharatpur, chitwan.
@@ -254,7 +252,7 @@ deadline for form submission is october 31, 2026 volunteering nepalgunj in perso
         <h2>Your account</h2>
         <ul>
           <li data-auth-out><a href="signup.html">Create a free account</a></li>
-          <li data-auth-out><a href="login.html">Log in</a></li>
+          <li data-auth-out><a href="login.html">Sign in</a></li>
           <li><a href="profile.html">My dashboard</a></li>
           <li><a href="profile.html#saved">Saved and tracker</a></li>
           <li><a href="submit.html">Submit an opportunity</a></li>
@@ -286,10 +284,10 @@ deadline for form submission is october 31, 2026 volunteering nepalgunj in perso
     </div>
   </div>
 </footer>
-<script src="assets/js/main.js?v=202612220622" defer></script>
-<script src="assets/js/nepali-date.js?v=202612220622" defer></script>
-<script src="assets/js/auth.js?v=202612220622" defer></script>
-<script src="assets/js/member.js?v=202612220622" defer></script>
-<script src="assets/js/live.js?v=202612220622" defer></script>
+<script src="assets/js/main.js?v=202612221505" defer></script>
+<script src="assets/js/nepali-date.js?v=202612221505" defer></script>
+<script src="assets/js/auth.js?v=202612221505" defer></script>
+<script src="assets/js/member.js?v=202612221505" defer></script>
+<script src="assets/js/live.js?v=202612221505" defer></script>
 </body>
 </html>

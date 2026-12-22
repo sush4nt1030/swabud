@@ -43,7 +43,7 @@ LABELS = {"open": "Open", "closing": "Closing soon", "live": "Happening now", "u
 REGIONS = {"nepal": "In Nepal", "online": "Online", "abroad": "Abroad"}
 RANK = {"closing": 0, "live": 1, "open": 2, "rolling": 3, "upcoming": 4, "recurring": 5, "closed": 6}
 
-FONTS = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap"
+FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
 
 # ---------------------------------------------------------------- icons
 ICONS = {
@@ -240,8 +240,8 @@ N_SOURCES = sum(len(g["items"]) for g in SOURCES)
 
 # ---------------------------------------------------------------- layout
 # who: "all" = everyone, "m" = members (logged in), "v" = visitors only
-NAV = [("opportunities.html", "Opportunities", "all"), ("tools.html", "Student tools", "all"), ("calendar.html", "Calendar", "m"), ("sources.html", "Sources", "m"), ("learn.html", "Learn", "m"),
-       ("career.html", "Career", "m"), ("about.html", "About", "all"), ("index.html#partners", "Partners", "v"), ("contact.html", "Contact", "v")]
+NAV = [("opportunities.html", "Opportunities", "all"), ("calendar.html", "Calendar", "m"), ("learn.html", "Learn", "m"), ("career.html", "Career", "m"),
+       ("tools.html", "Student tools", "all"), ("passport.html", "Passport", "v"), ("about.html", "About", "all"), ("contact.html", "Contact", "v")]
 WHO_CLASS = {"all": "", "m": ' class="members-only"', "v": ' class="visitors-only"'}
 LOCK_TAG = '<span class="lock-ic visitors-only" title="Members only">' + '<svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span class="visually-hidden">(members only)</span></span>'
 
@@ -297,20 +297,18 @@ def header(active, pre):
       <img class="logo-on-light" src="{pre}assets/img/logo-wordmark.svg" alt="SWABUD" width="148" height="22">
       <img class="logo-on-dark" src="{pre}assets/img/logo-wordmark-white.svg" alt="SWABUD" width="148" height="22">
     </a>
-    <div class="nav-tools">
-      <a class="icon-btn" href="{pre}profile.html#saved" data-auth-in aria-label="Saved opportunities and tracker">{icon("bookmark")}<span class="count" data-saved-count hidden>0</span></a>
-      <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark mode" title="Light or dark mode"><span class="i-moon">{icon("moon")}</span><span class="i-sun">{icon("sun")}</span></button>
-      <a class="icon-btn account-btn" href="{pre}login.html" data-account-btn data-href-in="{pre}profile.html" data-href-out="{pre}login.html" aria-label="Log in or sign up"><span data-account-icon>{icon("user")}</span><span class="avatar avatar-xs" data-avatar hidden></span></a>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">{icon("menu")}Menu</button>
-    </div>
     <nav class="nav-menu" id="nav-menu" aria-label="Main">
       <ul class="nav-links">{links}</ul>
-      <div class="nav-auth" data-auth-out>
-        <a class="btn btn-ghost btn-sm" href="{pre}login.html">Log in</a>
-        <a class="btn btn-lime btn-sm" href="{pre}signup.html">Sign up</a>
-      </div>
-      <a class="nav-user" href="{pre}profile.html" data-auth-in title="My dashboard"><span class="avatar" data-avatar></span><span class="nav-user-name" data-user-name>Dashboard</span></a>
+      <div class="nav-menu-auth" data-auth-out><a class="btn btn-lime btn-block" href="{pre}login.html">{icon("user")}Sign in or create an account</a></div>
+      <div class="nav-menu-auth" data-auth-in><a class="btn btn-navy btn-block" href="{pre}profile.html">{icon("compass")}Open my dashboard</a></div>
     </nav>
+    <div class="nav-tools">
+      <a class="icon-btn nav-saved" href="{pre}profile.html#saved" data-auth-in aria-label="Saved opportunities and tracker">{icon("bookmark")}<span class="count" data-saved-count hidden>0</span></a>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark mode" title="Light or dark mode"><span class="i-moon">{icon("moon")}</span><span class="i-sun">{icon("sun")}</span></button>
+      <a class="btn btn-lime btn-sm nav-signin" href="{pre}login.html" data-auth-out>Sign in</a>
+      <a class="nav-user" href="{pre}profile.html" data-auth-in title="My dashboard"><span class="avatar" data-avatar></span><span class="nav-user-name">Dashboard</span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">{icon("menu")}Menu</button>
+    </div>
   </div>
 </header>
 """
@@ -347,7 +345,7 @@ def footer(pre):
         <h2>Your account</h2>
         <ul>
           <li data-auth-out><a href="{pre}signup.html">Create a free account</a></li>
-          <li data-auth-out><a href="{pre}login.html">Log in</a></li>
+          <li data-auth-out><a href="{pre}login.html">Sign in</a></li>
           <li><a href="{pre}profile.html">My dashboard</a></li>
           <li><a href="{pre}profile.html#saved">Saved and tracker</a></li>
           <li><a href="{pre}submit.html">Submit an opportunity</a></li>
@@ -413,19 +411,67 @@ def page(path, title, desc, body, active="", pre="", jsonld=None, noindex=False,
         f.write(html)
     return path
 
+def app_page(path, title, desc, kind, nav, body, page_id, scripts=()):
+    """Dashboards (profile.html, admin.html): their own app layout with a sidebar and a top bar,
+    without the public site's header and footer. Same scripts as every other page."""
+    label = {"student": "Dashboard", "admin": "Admin"}[kind]
+    extra = "".join(f'<script src="assets/js/{s}?v={VER}" defer></script>\n' for s in scripts)
+    html = head(title, desc, path, "", None, True, page_id) + f"""{sprite()}
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="app" data-app="{kind}">
+  <aside class="app-side" id="app-side" aria-label="{label} menu">
+    <div class="app-brand">
+      <a href="index.html" aria-label="SWABUD home"><img src="assets/img/logo-wordmark-white.svg" alt="SWABUD" width="124" height="18"></a>
+      <span class="app-badge">{label}</span>
+    </div>
+    <nav class="app-nav" aria-label="{label} sections">{nav}</nav>
+    <div class="app-side-foot">
+      <a class="app-link" href="opportunities.html">{icon("search")}Browse opportunities</a>
+      <a class="app-link" href="index.html">{icon("globe")}Back to swabud.tech</a>
+      <button class="app-link" type="button" data-signout data-auth-in>{icon("logout")}Sign out</button>
+    </div>
+  </aside>
+  <div class="app-scrim" data-app-close hidden></div>
+  <div class="app-main">
+    <header class="app-top">
+      <button class="app-menu" type="button" aria-controls="app-side" aria-expanded="false" data-app-menu>{icon("menu")}<span class="visually-hidden">Open menu</span></button>
+      <a class="app-top-brand" href="index.html" aria-label="SWABUD home"><img class="logo-on-light" src="assets/img/logo-wordmark.svg" alt="SWABUD" width="110" height="16"><img class="logo-on-dark" src="assets/img/logo-wordmark-white.svg" alt="SWABUD" width="110" height="16"></a>
+      <div class="app-top-title" id="app-top-title">{e(title)}</div>
+      <div class="app-top-tools">
+        <span class="app-top-extra" id="app-top-extra"></span>
+        <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark mode" title="Light or dark mode"><span class="i-moon">{icon("moon")}</span><span class="i-sun">{icon("sun")}</span></button>
+        <span class="app-user" data-auth-in><span class="avatar" data-avatar></span><span class="app-user-name" data-user-name></span></span>
+      </div>
+    </header>
+    <main id="main" class="app-content">{body}</main>
+  </div>
+</div>
+<script src="assets/js/main.js?v={VER}" defer></script>
+<script src="assets/js/nepali-date.js?v={VER}" defer></script>
+<script src="assets/js/auth.js?v={VER}" defer></script>
+<script src="assets/js/member.js?v={VER}" defer></script>
+<script src="assets/js/live.js?v={VER}" defer></script>
+{extra}</body>
+</html>
+"""
+    html = html.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n' + security_meta(html), 1)
+    with open(os.path.join(ROOT, path), "w", encoding="utf-8") as f:
+        f.write(html)
+    return path
+
 def page_head(eyebrow, h1, lead, crumbs=None, extra=""):
     cr = ""
     if crumbs:
         parts = [f'<a href="{h}">{e(t)}</a>' if h else f'<span aria-current="page">{e(t)}</span>' for h, t in crumbs]
         cr = '<nav class="crumbs" aria-label="Breadcrumb">' + '<span aria-hidden="true">/</span>'.join(parts) + "</nav>"
-    return f"""<section class="navy page-head"><div class="navy-pattern"></div>
-  <div class="wrap"><div class="frame">
+    return f"""<section class="page-head">
+  <div class="wrap">
     {cr}
     {f'<p class="eyebrow">{e(eyebrow)}</p>' if eyebrow else ''}
     <h1>{h1}</h1>
     {f'<p>{lead}</p>' if lead else ''}
     {extra}
-  </div></div>
+  </div>
 </section>"""
 
 # ---------------------------------------------------------------- forms
@@ -467,7 +513,7 @@ def lock_card(title, text, perks, nxt, pre="", cls=""):
   <div class="gate-actions">
     <button class="btn btn-google" type="button" data-google-signin data-next="{nxt}">{GOOGLE_G}Continue with Google</button>
     <a class="btn btn-lime" href="{pre}signup.html" data-set-next="{nxt}">{icon("user")}Create a free account</a>
-    <a class="btn btn-ghost" href="{pre}login.html" data-set-next="{nxt}">Log in</a>
+    <a class="btn btn-ghost" href="{pre}login.html" data-set-next="{nxt}">Sign in</a>
   </div>
 </div>"""
 
@@ -610,139 +656,147 @@ def partner_cards(pre=""):
 </a>"""
     return out
 
+BOARD_TABS = [("all", "All", ""), ("open", "Open now", "open"), ("closing", "Closing soon", "closing"), ("live", "Happening now", "live"),
+              ("upcoming", "Upcoming", "upcoming"), ("rolling", "Always open", "")]
+BOARD_GROUPS = {"all": lambda s: s != "closed", "open": lambda s: s in ("open", "closing", "rolling"), "closing": lambda s: s == "closing",
+                "live": lambda s: s == "live", "upcoming": lambda s: s in ("upcoming", "recurring"), "rolling": lambda s: s == "rolling"}
+
+def clip(t, n):
+    """Shorten text to about n characters at a word boundary."""
+    t = t.strip().rstrip(".")
+    if len(t) <= n: return t
+    return t[:n].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+def short_where(o):
+    """A place name short enough for one line: Online, a city, Across Nepal or a country."""
+    if mode_key(o["mode"]) == "online": return "Online"
+    toks, label = place(o)
+    cs = cities_of(o)
+    if o["region"] == "nepal":
+        if label == "Across Nepal": return label
+        if len(cs) == 1: return cs[0][1] + (" + online" if mode_key(o["mode"]) == "both" else "")
+        return label or "Nepal"
+    last = o["location"].split(" (")[0].split(",")[-1].strip()
+    return (last or REGIONS[o["region"]])[:32]
+
+def board_row(o):
+    """One line on the home page board: date, title, who and where, status and countdown, save."""
+    c = CAT[o["category"]]
+    s, target, verb, _ = phase(o)
+    if target:
+        x = target.date()
+        when = f'<span class="ob-date"><small>{e(verb)}</small><b>{x.day}</b><small>{x.strftime("%b")}</small></span>'
+    else:
+        when = f'<span class="ob-date ob-date-any" title="No fixed deadline">{icon("clock")}<small>{ {"rolling": "Any time", "recurring": "Yearly"}.get(s, "Ongoing") }</small></span>'
+    where = short_where(o)
+    cost = "Free" if o["free"] else (pay(o) or clip(o["cost"].split(". ")[0].split(" (")[0], 34))
+    cd = countdown(o)
+    return f"""<li class="ob-row" {data_attrs(o)} data-slug="{o['slug']}" data-cat="{o['category']}">
+  {when}
+  <div class="ob-main">
+    <p class="ob-cat">{e(c[2])}</p>
+    <h3><a href="opportunities/{o['slug']}.html">{e(o['title'])}</a></h3>
+    <p class="ob-meta"><span>{e(o['organizer'])}</span><span>{icon("pin")}{e(where)}</span><span>{icon("coin")}{e(cost)}</span></p>
+  </div>
+  <div class="ob-status">{pill(o)}<span class="countdown" data-countdown{'' if cd else ' hidden'}>{cd}</span></div>
+  <div class="ob-save">{save_btn(o)}</div>
+</li>"""
+
 def build_home():
-    upcoming = [o for o in OPPS if status_now(o) != "closed" and key_date(o)[1] in ("Closes", "Starts", "Opens", "Ends")]
-    upcoming.sort(key=lambda o: key_date(o)[0])
-    rows = ""
-    for o in upcoming[:5]:
-        kd, verb = key_date(o)
-        x = d(kd)
-        rows += f"""<li><a class="board-row" href="opportunities/{o['slug']}.html" {data_attrs(o)}>
-  <span class="board-date"><b>{x.day}</b><small>{x.strftime('%b')}</small></span>
-  <span><span class="board-title">{e(o['title'])}</span>
-  <span class="board-meta">{pill(o)}<span data-countdown>{countdown(o)}</span><span>{e(o['location'].split(' (')[0].split(',')[-1].strip())}</span></span></span>
-</a></li>"""
     n = counts()
-    cat_counts = {c[0]: sum(1 for o in OPPS if o["category"] == c[0] and status_now(o) != "closed") for c in CATS}
+    live = [o for o in sorted_opps() if status_now(o) != "closed"]
+    st = {k: sum(1 for o in live if f(status_now(o))) for k, f in BOARD_GROUPS.items()}
+    tabs = "".join(f'<button class="ob-tab" type="button" role="tab" data-board-tab="{k}" aria-selected="{"true" if k == "all" else "false"}" aria-controls="board-list">{label}<span class="ob-count" data-board-count="{k}">{st[k]}</span></button>'
+                   for k, label, _ in BOARD_TABS)
+    rows = "".join(board_row(o) for o in live)
+    cat_counts = {c[0]: sum(1 for o in live if o["category"] == c[0]) for c in CATS}
     tiles = "".join(f"""<a class="cat-tile" href="opportunities.html#{cid}">
   <span class="cat-icon">{icon(ic)}</span>
   <span><h3>{e(label)}</h3><p>{e(desc)}</p></span>
   <span class="cat-count">{cat_counts[cid]}</span>
 </a>""" for cid, label, short, desc, ic in CATS)
-    visitor_perks = ["A preview of opportunities, 9 at a time", "Search and browse by category", "Live statuses and countdowns", "Summaries, eligibility and dates",
-                     "Two career guides, including the scam guide", "Weekly email alerts", "Contact and partner forms"]
-    member_perks = [f"All {n['total']} opportunities with every filter", "Official links, how-to-apply steps, costs and benefits", "Full deadline calendar, with a My saved dates view",
-                    f"All {N_SOURCES} official sources", "Learning paths with saved progress", "All 8 career guides",
-                    "Save, track and checklist every application", "Deadline heads-up and what's new since your last visit", "Recommendations for your interests", "Submit opportunities and follow their review"]
-    cards = "".join(card(o, "") for o in featured_opps())
-    goals = [
-        ("Land my first internship or fellowship", "Paid programmes, fellowships in Nepal and how to apply well.", [("opportunities.html#internships", "Fellowships"), ("career.html#cv", "CV guide")], "briefcase"),
-        ("Get into cybersecurity", "CTFs, legal practice labs and BSides Kathmandu.", [("opportunities.html#ctf", "CTFs"), ("learn.html#security", "Security path")], "shield"),
-        ("Study abroad on a scholarship", "Government scholarships and the documents to prepare.", [("opportunities.html#scholarships", "Scholarships"), ("career.html#scholarship-docs", "Document checklist")], "globe"),
-        ("Win a hackathon", "Hackathons and coding contests you can join from Nepal.", [("opportunities.html#hackathons", "Hackathons"), ("career.html#hackathons", "Hackathon prep")], "trophy"),
-        ("Meet the tech community", "Conferences and meetups in Kathmandu, Nepalgunj and online.", [("opportunities.html#events", "Events"), ("calendar.html", "Calendar")], "users"),
-        ("Give back as a volunteer", "Online volunteering and the SWABUD ambassador programme.", [("opportunities.html#volunteering", "Volunteering"), ("join.html", "Join SWABUD")], "heart"),
-    ]
-    goal_html = "".join(f"""<div class="goal">
-  <span class="cat-icon">{icon(ic)}</span>
-  <h3>{e(t)}</h3><p>{e(p)}</p>
-  <div class="goal-links">{''.join(f'<a href="{h}">{e(l)} {icon("arrow")}</a>' for h, l in links)}</div>
-</div>""" for t, p, links, ic in goals)
+    perks = [("bookmark", "Save and track", "Save any listing and follow it from Saved to Applied to Accepted."),
+             ("clock", "Deadline heads-up", "See what closes this week and what's new since your last visit."),
+             ("list", "Full details", "Official links, how to apply, costs, benefits and the full calendar."),
+             ("trophy", "Your Passport", "One shareable page of everything you've done, verified by SWABUD.")]
+    perk_html = "".join(f'<li><span class="acct-ic">{icon(i)}</span><span><strong>{e(t)}</strong><span>{e(d_)}</span></span></li>' for i, t, d_ in perks)
     interest = "".join(f'<label class="chip-check"><input type="checkbox" name="interests" value="{e(c[2])}"><span>{e(c[2])}</span></label>' for c in CATS)
     opts_cat = "".join(f'<option value="{c[0]}">{e(c[2])}</option>' for c in CATS)
-    chips = "".join(f'<a href="opportunities.html#{c[0]}">{e(c[2])}</a>' for c in CATS[:6])
+    glance = [("closing", "Closing this week", "closing", "warn"), ("live", "Happening now", "live", "ok"), ("open", "Open for applications", "open", "lime"), ("upcoming", "Coming up", "upcoming", "info")]
+    glance_html = "".join(f'<li><button type="button" class="glance-item glance-{tone}" data-board-jump="{k}"><b data-board-count="{k}">{st[k]}</b><span>{e(t)}</span></button></li>' for k, t, _, tone in glance)
     body = f"""
-<section class="navy hero"><div class="navy-pattern"></div>
-  <div class="wrap hero-grid">
-    <div class="frame">
-      <p class="eyebrow">For students in Nepal</p>
-      <h1>Your next opportunity <span class="accent">starts here.</span></h1>
-      <p class="hero-lead">Hackathons, CTFs, fellowships, scholarships, events, free courses and volunteering, collected from official sources, checked, and kept up to date until they close.</p>
-      <form class="hero-search" id="hero-search" role="search">
-        <label class="visually-hidden" for="hero-q">Search opportunities</label>
-        <input id="hero-q" name="q" type="search" placeholder="Search CTF, AI, Nepal..." autocomplete="off">
-        <label class="visually-hidden" for="hero-cat">Category</label>
-        <select id="hero-cat" name="cat"><option value="">All categories</option>{opts_cat}</select>
-        <button class="btn btn-lime" type="submit">{icon("search")}Search</button>
-      </form>
-      <div class="hero-chips">{chips}</div>
-    </div>
-    <aside class="board" aria-label="Next dates">
-      <div class="board-head"><strong>Next on the board</strong><span>checked {fdate(BUILD_DATE.isoformat())}</span></div>
-      <ul class="board-list">{rows}</ul>
-      <a class="board-foot" href="calendar.html">{icon("calendar")}See every date on the deadline calendar {icon("arrow")}</a>
-    </aside>
+<section class="home-hero"><div class="wrap home-hero-grid">
+  <div>
+    <p class="eyebrow">For students in Nepal</p>
+    <h1>Every verified opportunity, in one place.</h1>
+    <p class="hero-lead">Hackathons, CTFs, fellowships, scholarships, events, free courses and volunteering, collected from official sources, checked by SWABUD and kept up to date until they close.</p>
+    <form class="hero-search" id="hero-search" role="search">
+      <label class="visually-hidden" for="hero-q">Search opportunities</label>
+      <span class="hero-search-field">{icon("search")}<input id="hero-q" name="q" type="search" placeholder="Search: free CTF, AI hackathon, scholarship..." autocomplete="off"></span>
+      <label class="visually-hidden" for="hero-cat">Category</label>
+      <select id="hero-cat" name="cat"><option value="">All categories</option>{opts_cat}</select>
+      <button class="btn btn-lime" type="submit">Search</button>
+    </form>
+    <p class="hero-note">{icon("check")}Checked against the organizer's own page · Last updated {fdate(BUILD_DATE.isoformat())}</p>
   </div>
-</section>
-<section class="trust"><div class="wrap"><ul>
-  <li><b class="mono">{n['open']}</b><span>open right now</span></li>
-  <li><b class="mono">{n['nepal']}</b><span>happening in Nepal</span></li>
-  <li><b class="mono">{n['free']}</b><span>free to join</span></li>
-  <li><b class="mono">{N_SOURCES}</b><span>official sources watched</span></li>
-</ul></div></section>
-<section class="partner-strip" aria-label="Partners"><div class="wrap">
-  <span class="label">Community partners</span>
-  {''.join(f'<a class="strip-logo" href="#partners"><img src="{p["logo"]}" alt="" width="72" height="40"><span>{e(p["name"])} ({e(p["short"])})</span></a>' for p in PARTNERS)}
-  <a class="strip-cta" href="contact.html#contact-form">{icon("plus")}Your community here</a>
+  <aside class="glance" aria-label="Right now on SWABUD">
+    <p class="glance-title">Right now on SWABUD</p>
+    <ul>{glance_html}</ul>
+    <p class="glance-foot"><b>{n['nepal']}</b> in Nepal · <b>{n['free']}</b> free to join · <b>{N_SOURCES}</b> official sources watched</p>
+  </aside>
 </div></section>
 
-<section class="section home-map" id="map" style="scroll-margin-top:80px"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Across Nepal</p><h2>What's happening near you?</h2><p>Every verified opportunity on SWABUD, by province and city. Tap your province to see what's open there, or tell us what's missing.</p></div>
-  <a class="link-arrow" href="demand.html">Open the full map {icon("arrow")}</a></div>
-  {nepal_map(compact=True)}
+<section class="section board-section" id="board"><div class="wrap">
+  <div class="section-head"><div><h2>Opportunities</h2><p>Sorted by what needs your attention first. Statuses and countdowns update by themselves in Nepal time.</p></div>
+  <a class="link-arrow" href="opportunities.html">Search and filter all {n['total']} {icon("arrow")}</a></div>
+  <div class="ob-tabs" role="tablist" aria-label="Filter by status">{tabs}</div>
+  <ol class="ob-list" id="board-list">{rows}</ol>
+  <p class="ob-empty" data-board-empty hidden>Nothing here right now. Try another tab, or <a href="#alerts">get alerts</a> when new ones open.</p>
+  <div class="ob-foot">
+    <button class="btn btn-ghost" type="button" data-board-more hidden>{icon("plus")}<span>Show more</span></button>
+    <div class="ob-lock visitors-only" data-board-lock hidden>
+      <span class="ob-lock-ic">{icon("lock")}</span>
+      <p><strong>See all <span data-board-left></span> listings in this list.</strong> Create a free account, or sign in, to see every listing with its official link.</p>
+      <a class="btn btn-lime" href="login.html" data-set-next="index.html#board">Sign in, it's free</a>
+    </div>
+    <a class="link-arrow" href="opportunities.html" data-board-all>Open the full directory {icon("arrow")}</a>
+  </div>
+</div></section>
+
+<section class="section section-alt"><div class="wrap">
+  <div class="section-head"><div><h2>Browse by category</h2><p>From your first CTF to a fully funded master's degree.</p></div></div>
+  <div class="cat-grid">{tiles}</div>
+</div></section>
+
+<section class="section acct-band" data-auth-out><div class="wrap acct-grid">
+  <div>
+    <h2>A free account opens everything</h2>
+    <p>Browse as a visitor, or sign up free with Google or email in under a minute. Your own dashboard keeps your saved listings, applications and deadlines in one place.</p>
+    <div class="acct-actions">
+      <a class="btn btn-lime btn-lg" href="signup.html">{icon("user")}Create a free account</a>
+      <a class="btn btn-ghost btn-lg" href="login.html">Sign in</a>
+    </div>
+  </div>
+  <ul class="acct-perks">{perk_html}</ul>
 </div></section>
 
 {passport_promo()}
 
-<section class="section section-alt tools-home"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">New · free student tools</p><h2>Problems every student in Nepal knows. Tools that fix them.</h2><p>Check if an offer is a scam, check a consultancy's bill against official fees, ask for opportunities in your province, and put SWABUD on your college notice board.</p></div>
+<section class="section tools-home"><div class="wrap">
+  <div class="section-head"><div><h2>Free student tools</h2><p>Check if an offer is a scam, check a consultancy's bill against official fees, plan an application and more.</p></div>
   <a class="link-arrow" href="tools.html">All student tools {icon("arrow")}</a></div>
   <div class="tool-grid">{tool_cards()}</div>
 </div></section>
 
-<section class="section"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Start from your goal</p><h2>What do you want to do next?</h2><p>Pick a goal and we'll point you to the opportunities and guides that lead there.</p></div></div>
-  <div class="goal-grid">{goal_html}</div>
+<section class="section section-alt home-map" id="map"><div class="wrap">
+  <div class="section-head"><div><h2>What's happening near you?</h2><p>Every verified opportunity on SWABUD, by province and city. Tap your province to see what's open there, or tell us what's missing.</p></div>
+  <a class="link-arrow" href="demand.html">Open the full map {icon("arrow")}</a></div>
+  {nepal_map(compact=True)}
 </div></section>
 
-<section class="section section-alt"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">On the board now</p><h2>Verified and worth your time</h2><p>Each card shows who it's for, when it happens and what it costs. Tap the bookmark to save it for later.</p></div>
-  <a class="link-arrow" href="opportunities.html">All {n['total']} opportunities {icon("arrow")}</a></div>
-  <div class="card-grid">{cards}</div>
-</div></section>
-
-<section class="section" id="membership" style="scroll-margin-top:80px"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Free account</p><h2>Browse as a visitor. Unlock everything as a member.</h2><p>A SWABUD account is free for every student. Sign up with Google or email in under a minute, and the whole platform opens up.</p></div></div>
-  <div class="plans">
-    <div class="plan">
-      <p class="plan-name">Visitor</p>
-      <p class="plan-price">No account needed</p>
-      <ul class="plan-list">{''.join(f"<li>{icon('check')}<span>{x}</span></li>" for x in visitor_perks)}</ul>
-    </div>
-    <div class="plan plan-member frame">
-      <p class="plan-name">Member</p>
-      <p class="plan-price">Free, with Google or email</p>
-      <ul class="plan-list">{''.join(f"<li>{icon('check')}<span>{x}</span></li>" for x in member_perks)}</ul>
-      <div class="plan-actions" data-auth-out>
-        <button class="btn btn-google" type="button" data-google-signin>{GOOGLE_G}Continue with Google</button>
-        <a class="btn btn-lime" href="signup.html">{icon("user")}Create a free account</a>
-        <a class="btn btn-ghost" href="login.html">Log in</a>
-      </div>
-      <div class="plan-actions" data-auth-in><a class="btn btn-lime" href="profile.html">{icon("user")}Open my dashboard</a><a class="btn btn-ghost" href="profile.html#saved">My tracker</a></div>
-    </div>
-  </div>
-</div></section>
-
-<section class="section section-alt"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Browse</p><h2>Eight kinds of opportunity</h2><p>From your first CTF to a fully funded master's degree.</p></div>
-  <a class="link-arrow" href="opportunities.html">Open the directory {icon("arrow")}</a></div>
-  <div class="cat-grid">{tiles}</div>
-</div></section>
-
-<section class="section" id="alerts" style="scroll-margin-top:80px"><div class="wrap split">
+<section class="section" id="alerts"><div class="wrap split">
   <div>
-    <p class="eyebrow">Get alerts</p>
-    <h2 style="margin-top:.6rem">New opportunities, straight to your inbox</h2>
+    <h2>New opportunities, straight to your inbox</h2>
     <p style="color:var(--muted);margin-top:1rem;max-width:32rem">Tell us what you care about. We'll send a short weekly roundup of verified opportunities and deadline reminders. No spam, and you can unsubscribe any time.</p>
     <div class="join-grid" style="grid-template-columns:1fr;margin-top:1.5rem">{''.join(ext(u, f'{icon(i)}<span><strong>{nm}</strong><span>{e(h)}</span></span>', "join-card") for nm, u, i, h in SITE["social"])}</div>
   </div>
@@ -761,8 +815,8 @@ def build_home():
   </form>
 </div></section>
 
-<section class="section section-alt" id="partners" style="scroll-margin-top:80px"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Partners</p><h2>Built with student communities</h2><p>SWABUD works with communities that share our goal: every student in Nepal should hear about real opportunities in time.</p></div>
+<section class="section section-alt" id="partners"><div class="wrap">
+  <div class="section-head"><div><h2>Built with student communities</h2><p>SWABUD works with communities that share our goal: every student in Nepal should hear about real opportunities in time.</p></div>
   <a class="link-arrow" href="contact.html#contact-form">Partner with SWABUD {icon("arrow")}</a></div>
   <div class="partner-grid">{partner_cards()}</div>
 </div></section>
@@ -1290,7 +1344,7 @@ def build_detail(o):
     share = canonical(o)
     big_label = f"{verb} {fdate(kd)}" if kd else "When"
     verified = fdate(o["verified"]) if o["verified"] else "General listing, not individually dated"
-    head_meta = f'<div class="meta">{pill(o)}<span class="countdown" style="color:#DCE4EF" data-countdown{"" if cd else " hidden"}>{cd}</span></div>'
+    head_meta = f'<div class="meta">{pill(o)}<span class="countdown" data-countdown{"" if cd else " hidden"}>{cd}</span></div>'
     hero = page_head(c[1], e(o["title"]), "", [(pre + "index.html", "Home"), (pre + "opportunities.html", "Opportunities"), (pre + "opportunities.html#" + c[0], c[2]), ("", o["title"])],
                      head_meta + f'<p class="org">By {e(o["organizer"])}</p>')
     if is_internal(o["link"]):
@@ -1382,7 +1436,7 @@ def build_detail(o):
     </dl>
     <div class="actions">
       <div class="members-only members-content">{go}</div>
-      <a class="btn btn-lime visitors-only" href="{pre}login.html" data-set-next="opportunities/{o['slug']}.html">{icon("lock")}Log in to apply</a>
+      <a class="btn btn-lime visitors-only" href="{pre}login.html" data-set-next="opportunities/{o['slug']}.html">{icon("lock")}Sign in to apply</a>
       <a class="btn btn-ghost visitors-only" href="{pre}signup.html" data-set-next="opportunities/{o['slug']}.html">Create a free account</a>
       {save_btn(o, "btn btn-ghost save-btn save-wide")}
       <div class="members-only">{cal_html}</div>
@@ -1563,7 +1617,7 @@ def build_learn():
   <div style="margin-top:2rem">{lock_card("Start a learning path", "Members get every step and resource, and can tick steps off to track their progress on any device.",
       ["Step-by-step paths in web, security, data and AI, CS, cloud and design", "Hand-picked free courses and official docs", "Progress saved to your account and shown on your dashboard"], "learn.html")}</div>
 </div>
-<div class="wrap members-only"><p class="learn-hint" data-auth-out>Log in to save your progress.</p><p class="learn-hint" data-auth-in>{icon("check")}Tick steps as you finish them. Your progress is saved to your account.</p>{tracks}</div>"""
+<div class="wrap members-only"><p class="learn-hint" data-auth-out>Sign in to save your progress.</p><p class="learn-hint" data-auth-in>{icon("check")}Tick steps as you finish them. Your progress is saved to your account.</p>{tracks}</div>"""
     return page("learn.html", "Learn for free", "Free learning paths in web development, cybersecurity, data and AI, computer science, cloud and design, with official resource links.", body, "learn.html")
 
 def build_career():
@@ -1672,11 +1726,11 @@ def build_submit():
   <div>
     <div class="gate-card" data-auth-out>
       <span class="cat-icon">{icon("lock")}</span>
-      <h2>Log in to submit an opportunity</h2>
+      <h2>Sign in to submit an opportunity</h2>
       <p>Submissions now come from your SWABUD profile, so we can reply to you, show you the review status of each one, and keep spam off the board. It takes less than a minute with Google.</p>
       <div class="gate-actions">
         <button class="btn btn-google" type="button" data-google-signin data-next="profile.html#submit">{GOOGLE_G}Continue with Google</button>
-        <a class="btn btn-navy" href="login.html" data-set-next="profile.html#submit">Log in with email</a>
+        <a class="btn btn-navy" href="login.html" data-set-next="profile.html#submit">Sign in with email</a>
         <a class="btn btn-ghost" href="signup.html" data-set-next="profile.html#submit">Create an account</a>
       </div>
       <p class="hint">An organizer without an account? Email the details and the official link to <code>{SITE['email']}</code>.</p>
@@ -1699,16 +1753,16 @@ def build_submit():
 # ---------------------------------------------------------------- accounts
 def auth_side():
     perks = [("bookmark", "Saved on every device", "Bookmark on your phone, open it on your laptop."),
-             ("list", "Track every application", "Saved, Preparing, Applied, Accepted, with your notes."),
-             ("clock", "Know what's next", "Your deadlines and opening dates, counting down."),
-             ("send", "Submit opportunities", "Share a call and follow its review from your profile.")]
-    li = "".join(f'<li><span class="cat-icon">{icon(i)}</span><span><strong>{e(t)}</strong><span>{e(p)}</span></span></li>' for i, t, p in perks)
+             ("list", "Track every application", "Saved, Preparing, Applied, Accepted, with your own notes."),
+             ("clock", "Never miss a deadline", "Your dates count down in Nepal time, with a heads-up before they close."),
+             ("trophy", "Your SWABUD Passport", "One link with everything you've done, verified by SWABUD.")]
+    li = "".join(f'<li><span class="auth-perk-ic">{icon(i)}</span><span><strong>{e(t)}</strong><span>{e(p)}</span></span></li>' for i, t, p in perks)
     return f"""<aside class="auth-side navy"><div class="navy-pattern"></div>
-    <div class="auth-side-inner frame">
-      <img src="assets/img/logo-lockup-white.svg" alt="SWABUD: Discover. Connect. Grow." width="220" height="46">
-      <h2>Your opportunities, organized.</h2>
+    <div class="auth-side-inner">
+      <img src="assets/img/logo-lockup-white.svg" alt="SWABUD: Discover. Connect. Grow." width="200" height="42">
+      <h2>One free account for every opportunity in Nepal.</h2>
       <ul class="auth-perks">{li}</ul>
-      <p class="auth-free">Free for students. We never sell your data.</p>
+      <p class="auth-free">{icon("shield")}Free for students. We never sell or share your data.</p>
     </div>
   </aside>"""
 
@@ -1727,21 +1781,28 @@ def code_field(fid):
 
 def auth_page(path, title, desc, card, page_id):
     body = f"""<section class="auth-wrap"><div class="wrap auth-grid">
-  {auth_side()}
   <div class="auth-card">
     {auth_notes()}
     {card}
   </div>
+  {auth_side()}
 </div></section>"""
     return page(path, title, desc, body, "", noindex=True, page_id=page_id)
 
-def build_login():
-    card = f"""<div data-step="login">
-      <p class="eyebrow">Welcome back</p>
-      <h1>Log in to SWABUD</h1>
-      <p class="auth-lead">Pick up where you left off: your saved list, tracker and next deadlines.</p>
-      <button class="btn btn-google" type="button" data-google-signin>{GOOGLE_G}Continue with Google</button>
-      <div class="or"><span>or log in with email</span></div>
+def auth_tabs(active):
+    t = lambda k, label: f'<button class="auth-tab" type="button" role="tab" data-auth-tab="{k}" aria-selected="{"true" if k == active else "false"}">{label}</button>'
+    return f'<div class="auth-tabs" role="tablist" aria-label="Sign in or create an account">{t("login", "Sign in")}{t("signup", "Create account")}</div>'
+
+def auth_card():
+    """One card for signing in and creating an account (login.html and signup.html show the same card, on a different tab)."""
+    interest = "".join(f'<label class="chip-check"><input type="checkbox" name="interests" value="{c[0]}"><span>{e(c[2])}</span></label>' for c in CATS)
+    google = f'<button class="btn btn-google btn-lg" type="button" data-google-signin>{GOOGLE_G}Continue with Google</button>'
+    return f"""<div data-step="login">
+      <h1>Welcome back</h1>
+      <p class="auth-lead">Sign in to see your saved list, tracker and next deadlines.</p>
+      {auth_tabs("login")}
+      {google}
+      <div class="or"><span>or sign in with email</span></div>
       <form class="auth-form" id="login-form" novalidate>
         <div class="form-grid">
           <div class="field full"><label for="l-email">Email</label><input class="input" id="l-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div>
@@ -1749,9 +1810,29 @@ def build_login():
         </div>
         <div class="auth-row"><span></span><a href="forgot-password.html" data-carry-email="#l-email">Forgot password?</a></div>
         <p class="error" data-auth-error role="alert" hidden></p>
-        <button class="btn btn-lime btn-block" type="submit">{icon("lock")}Log in</button>
+        <button class="btn btn-lime btn-lg btn-block" type="submit">Sign in</button>
       </form>
-      <p class="auth-switch">New to SWABUD? <a href="signup.html">Create a free account</a></p>
+      <p class="auth-switch">New to SWABUD? <button class="link-btn" type="button" data-auth-tab="signup">Create a free account</button></p>
+    </div>
+    <div data-step="signup" hidden>
+      <h1>Create your free account</h1>
+      <p class="auth-lead">Save opportunities, track your applications and get recommendations that fit you.</p>
+      {auth_tabs("signup")}
+      {google}
+      <div class="or"><span>or sign up with email</span></div>
+      <form class="auth-form" id="signup-form" novalidate>
+        <div class="form-grid">
+          <div class="field full"><label for="su-name">Full name</label><input class="input" id="su-name" name="name" required maxlength="80" autocomplete="name"></div>
+          <div class="field full"><label for="su-email">Email</label><input class="input" id="su-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div>
+          {pw_field("su-password", "Password", "new-password", meter=True)}
+          {pw_field("su-password2", "Confirm password", "new-password")}
+          <fieldset class="field full"><legend class="label">I'm interested in <span class="optional">(optional)</span></legend><div class="chips">{interest}</div></fieldset>
+          <label class="check full" for="su-terms"><input type="checkbox" id="su-terms" name="terms" required><span>I agree to the <a href="terms.html">terms of use</a> and <a href="privacy.html">privacy policy</a>.</span></label>
+        </div>
+        <p class="error" data-auth-error role="alert" hidden></p>
+        <button class="btn btn-lime btn-lg btn-block" type="submit">Create my account</button>
+      </form>
+      <p class="auth-switch">Already have an account? <button class="link-btn" type="button" data-auth-tab="login">Sign in</button></p>
     </div>
     <div data-step="code" hidden>
       <p class="eyebrow">Confirm your email</p>
@@ -1761,46 +1842,28 @@ def build_login():
       <form class="auth-form" id="login-code-form" novalidate>
         <div class="form-grid">{code_field("lc-code")}</div>
         <p class="error" data-auth-error role="alert" hidden></p>
-        <button class="btn btn-lime btn-block" type="submit">{icon("check")}Confirm and log in</button>
+        <button class="btn btn-lime btn-lg btn-block" type="submit">{icon("check")}Confirm and sign in</button>
       </form>
-      <div class="auth-row"><button class="link-btn" type="button" data-resend="signup">Resend code</button><button class="link-btn" type="button" data-back="login">Back to log in</button></div>
-    </div>"""
-    return auth_page("login.html", "Log in", "Log in to your SWABUD account with Google or email.", card, "login")
-
-def build_signup():
-    interest = "".join(f'<label class="chip-check"><input type="checkbox" name="interests" value="{c[0]}"><span>{e(c[2])}</span></label>' for c in CATS)
-    card = f"""<div data-step="signup">
-      <p class="eyebrow">Free account</p>
-      <h1>Create your SWABUD account</h1>
-      <p class="auth-lead">Save opportunities on every device, track your applications and see what's next.</p>
-      <button class="btn btn-google" type="button" data-google-signin>{GOOGLE_G}Sign up with Google</button>
-      <div class="or"><span>or sign up with email</span></div>
-      <form class="auth-form" id="signup-form" novalidate>
-        <div class="form-grid">
-          <div class="field full"><label for="su-name">Full name (required)</label><input class="input" id="su-name" name="name" required maxlength="80" autocomplete="name"></div>
-          <div class="field full"><label for="su-email">Email (required)</label><input class="input" id="su-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div>
-          {pw_field("su-password", "Password (required)", "new-password", meter=True)}
-          {pw_field("su-password2", "Confirm password (required)", "new-password")}
-          <fieldset class="field full"><legend class="label">I'm interested in (optional)</legend><div class="chips">{interest}</div></fieldset>
-          <label class="check full" for="su-terms"><input type="checkbox" id="su-terms" name="terms" required><span>I agree to the <a href="terms.html">terms of use</a> and <a href="privacy.html">privacy policy</a>. (required)</span></label>
-        </div>
-        <p class="error" data-auth-error role="alert" hidden></p>
-        <button class="btn btn-lime btn-block" type="submit">{icon("user")}Create account</button>
-      </form>
-      <p class="auth-switch">Already have an account? <a href="login.html">Log in</a></p>
+      <div class="auth-row"><button class="link-btn" type="button" data-resend="signup">Resend code</button><button class="link-btn" type="button" data-back="login">Back to sign in</button></div>
     </div>
-    <div data-step="code" hidden>
+    <div data-step="signup-code" hidden>
       <p class="eyebrow">Step 2 of 2</p>
       <h1>Check your email</h1>
-      <p class="auth-lead">We sent a 6-digit code to <strong data-code-email></strong>. Enter it below to confirm your account. It can take a minute to arrive; check spam too.</p>
+      <p class="auth-lead">We sent a 6-digit code to <strong data-code-email></strong>. Enter it below to confirm your account. It can take a minute to arrive, so check spam too.</p>
       <div class="demo-code" data-demo-code hidden></div>
       <form class="auth-form" id="signup-code-form" novalidate>
         <div class="form-grid">{code_field("sc-code")}</div>
         <p class="error" data-auth-error role="alert" hidden></p>
-        <button class="btn btn-lime btn-block" type="submit">{icon("check")}Confirm my account</button>
+        <button class="btn btn-lime btn-lg btn-block" type="submit">{icon("check")}Confirm my account</button>
       </form>
       <div class="auth-row"><button class="link-btn" type="button" data-resend="signup">Resend code</button><button class="link-btn" type="button" data-back="signup">Use a different email</button></div>
     </div>"""
+
+def build_login():
+    return auth_page("login.html", "Sign in", "Sign in to SWABUD, or create a free account, with Google or email.", auth_card(), "login")
+
+def build_signup():
+    card = auth_card().replace('<div data-step="login">', '<div data-step="login" hidden>', 1).replace('<div data-step="signup" hidden>', '<div data-step="signup">', 1)
     return auth_page("signup.html", "Create an account", "Create a free SWABUD account with Google or email to save opportunities, track applications and submit listings.", card, "signup")
 
 def build_forgot():
@@ -1869,31 +1932,22 @@ def build_profile():
         f'<button class="chip" type="button" data-track-filter="{k}" aria-pressed="false">{v} <span data-track-n="{k}"></span></button>' for k, v in stages)
     stats = [("saved", "Saved", "bookmark"), ("active", "Preparing or applied", "list"), ("closing", "Closing in 7 days", "clock"), ("submitted", "Submissions", "send")]
     stat_html = "".join(f'<div class="stat"><span class="cat-icon">{icon(i)}</span><b class="mono" data-stat="{k}">0</b><span>{e(t)}</span></div>' for k, t, i in stats)
-    body = f"""<section class="navy profile-head"><div class="navy-pattern"></div>
-  <div class="wrap"><div class="frame profile-id">
-    <span class="avatar avatar-lg" data-avatar></span>
-    <div class="profile-who">
-      <p class="eyebrow">My SWABUD</p>
-      <h1 data-profile-greet>Your profile</h1>
-      <p data-profile-sub>Loading your account...</p>
-    </div>
-    <div class="profile-actions">
-      <a class="btn btn-ghost-light btn-sm" href="#settings" data-tab-link="settings">{icon("settings")}Edit profile</a>
-      <button class="btn btn-ghost-light btn-sm" type="button" data-signout>{icon("logout")}Sign out</button>
-    </div>
-  </div></div>
-</section>
-<div class="tabs-bar"><div class="wrap">
-  <div class="tabs" role="tablist" aria-label="Profile sections">
-    <button class="tab" role="tab" type="button" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">{icon("compass")}Overview</button>
-    <button class="tab" role="tab" type="button" id="tab-saved" aria-controls="panel-saved" aria-selected="false" data-tab="saved">{icon("list")}Saved &amp; tracker <span class="tab-count" data-count-saved>0</span></button>
-    <button class="tab" role="tab" type="button" id="tab-passport" aria-controls="panel-passport" aria-selected="false" data-tab="passport">{icon("trophy")}Passport <span class="tab-new">New</span></button>
-    <button class="tab" role="tab" type="button" id="tab-submit" aria-controls="panel-submit" aria-selected="false" data-tab="submit">{icon("send")}Submit</button>
-    <button class="tab" role="tab" type="button" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-tab="settings">{icon("settings")}Settings</button>
+    nav = "".join(f'<button class="app-nav-item" role="tab" type="button" id="tab-{k}" aria-controls="panel-{k}" aria-selected="{"true" if k == "overview" else "false"}" data-tab="{k}">{icon(i)}<span>{t}</span>{x}</button>'
+                  for k, t, i, x in [("overview", "Overview", "compass", ""), ("saved", "Saved &amp; tracker", "list", '<span class="tab-count" data-count-saved>0</span>'),
+                                     ("passport", "Passport", "trophy", '<span class="tab-new">New</span>'), ("submit", "Submit a listing", "send", ""), ("settings", "Settings", "settings", "")])
+    nav = f'<div role="tablist" aria-label="Dashboard sections" aria-orientation="vertical" class="app-tablist">{nav}</div>'
+    body = f"""<div class="app-head profile-head">
+  <span class="avatar avatar-lg" data-avatar></span>
+  <div class="profile-who">
+    <h1 data-profile-greet>Your dashboard</h1>
+    <p data-profile-sub>Loading your account...</p>
   </div>
-</div></div>
-
-<section class="section profile-body"><div class="wrap">
+  <div class="profile-actions">
+    <a class="btn btn-ghost btn-sm" href="#settings" data-tab-link="settings">{icon("settings")}Edit profile</a>
+    <a class="btn btn-lime btn-sm" href="opportunities.html">{icon("search")}Find opportunities</a>
+  </div>
+</div>
+<div class="profile-body">
   {auth_notes()}
   <div class="empty" data-profile-off hidden>
     <h3>Sign-in isn't available yet</h3>
@@ -2022,9 +2076,9 @@ def build_profile():
       </div>
     </div>
   </div>
-</div></section>
+</div>
 """
-    return page("profile.html", "My dashboard", "Your SWABUD dashboard: saved opportunities, application tracker, learning progress, submissions and settings.", body, "", noindex=True, page_id="profile", scripts=("data.js", "profile.js", "vendor/qrcode.js", "passport.js"))
+    return app_page("profile.html", "My dashboard", "Your SWABUD dashboard: saved opportunities, application tracker, learning progress, submissions and settings.", "student", nav, body, "profile", scripts=("data.js", "profile.js", "vendor/qrcode.js", "passport.js"))
 
 def build_data_js():
     """Compact listing + learning data for member features (dashboard, heads-up banner)."""
@@ -2114,82 +2168,100 @@ def build_about():
             ("Who is SWABUD for?", "Students in Nepal who are interested in technology, from first-year BCA, BIT, BSc CSIT and BE students to fresh graduates, plus the clubs, colleges and companies that run genuine opportunities."),
             ("How can my club or company work with SWABUD?", "List an opportunity for free from the Submit page, or write to us on the Contact page about events, sessions and outreach.")]
     faq = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faqs)
-    body = page_head("About", "About SWABUD", "SWABUD is a student tech opportunity platform for Nepal. We bring scattered opportunities into one organized, checked place, and help students act on them. Discover. Connect. Grow.",
+    live_n = sum(1 for o in OPPS if status_now(o) != "closed")
+    facts = [("What it is", "A free platform that lists checked opportunities for students in Nepal"), ("Who it's for", "IT and tech-interested students, from first year to fresh graduates, in every province"),
+             ("What it costs", "Free for students: browsing, the account and every member feature"), ("Tagline", SITE["tagline"]),
+             ("Website", "swabud.tech"), ("Contact", SITE["email"])]
+    facts_html = "".join(f"<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>" for k, v in facts)
+    never = ["Charge students to see listings or to use their account", "Sell or share student data", "Promise jobs, visas or selection",
+             "Present a paid listing as an independent recommendation", "Ask for your password, OTP or bank details"]
+    never_html = "".join(f"<li>{icon('close')}<span>{e(x)}</span></li>" for x in never)
+    num_steps = "".join(f'<li><span class="ab-step-n">{i}</span><h3>{e(t)}</h3><p>{e(p_)}</p></li>' for i, (t, p_) in enumerate(student_steps, 1))
+    val_html = "".join(f'<li><strong>{e(t)}</strong><span>{e(p_)}</span></li>' for t, p_ in values)
+    does_html = "".join(f'<div class="ab-does"><span class="acct-ic">{icon(i)}</span><h3>{e(t)}</h3><p>{e(p_)}</p></div>' for i, t, p_ in does)
+    body = page_head("About", "About SWABUD", "SWABUD is a student tech opportunity platform for Nepal. We bring scattered opportunities into one organized, checked place, and help students act on them.",
                      [("index.html", "Home"), ("", "About")]) + f"""
-<section class="section"><div class="wrap split" style="align-items:center">
-  <div class="prose">
-    <p class="eyebrow">Why SWABUD exists</p>
-    <h2 style="margin-top:.6rem">Opportunities shouldn't depend on which group chat you are in</h2>
-    <p>Hackathons, CTFs, fellowships, scholarships and events for students are announced across Facebook posts, college notice boards, Discord servers and dozens of websites. Students miss deadlines, cannot tell real calls from scams, and often don't know where to start, especially outside Kathmandu valley.</p>
-    <p>SWABUD collects these opportunities, checks each one against its official source, writes it up in one clear format, and keeps it updated until it closes. Then it helps you act: save it, plan your application, and get reminded before the deadline.</p>
+<section class="section"><div class="wrap ab-intro">
+  <div class="prose ab-story">
+    <h2>Opportunities shouldn't depend on which group chat you're in</h2>
+    <p>Hackathons, CTFs, fellowships, scholarships and events for students are announced across Facebook posts, college notice boards, Discord servers and dozens of websites. Students miss deadlines, can't tell real calls from scams, and often don't know where to start, especially outside Kathmandu valley.</p>
+    <p>SWABUD collects these opportunities, checks each one against its official source, writes it up in one clear format, and keeps it updated until it closes. Then it helps you act on it: save it, plan your application, and get reminded before the deadline.</p>
     <p>Our name carries our promise: <strong>Discover</strong> what's out there, <strong>Connect</strong> with the people and communities behind it, and <strong>Grow</strong> the skills to be chosen.</p>
   </div>
-  <img class="badge-art" src="assets/img/brand/swabud-badge.webp" alt="SWABUD circular badge logo with the tagline Discover. Connect. Grow." width="680" height="680" loading="lazy">
+  <aside class="ab-facts">
+    <img src="assets/img/brand/swabud-badge.webp" alt="SWABUD badge logo with the tagline Discover. Connect. Grow." width="680" height="680" loading="lazy">
+    <dl>{facts_html}</dl>
+  </aside>
 </div></section>
-<section class="trust"><div class="wrap"><ul>
-  <li><b class="mono">{len(OPPS)}</b><span>opportunities listed</span></li>
-  <li><b class="mono">{len(CATS)}</b><span>categories</span></li>
-  <li><b class="mono">{n_nepal}</b><span>in Nepal</span></li>
-  <li><b class="mono">{N_SOURCES}</b><span>official sources watched</span></li>
+
+<section class="ab-stats"><div class="wrap"><ul>
+  <li><b>{len(OPPS)}</b><span>opportunities listed so far</span></li>
+  <li><b>{live_n}</b><span>open or coming up now</span></li>
+  <li><b>{n_nepal}</b><span>happening in Nepal</span></li>
+  <li><b>{N_SOURCES}</b><span>official sources watched</span></li>
 </ul></div></section>
+
 <section class="section section-alt"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">What we do</p><h2>Six things SWABUD does for students</h2><p>{len(OPPS)} listings across {len(CATS)} categories, {n_free} of them confirmed free, plus learning paths, career guides and a personal dashboard.</p></div></div>
-  <div class="value-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">{does_html}</div>
+  <div class="section-head"><div><h2>What SWABUD does</h2><p>{len(OPPS)} listings across {len(CATS)} categories, {n_free} of them confirmed free, plus learning paths, career guides and a personal dashboard.</p></div></div>
+  <div class="ab-does-grid">{does_html}</div>
 </div></section>
+
 <section class="section"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">How it works</p><h2>For students</h2></div></div>
-  <ol class="steps steps-4">{steps_html(student_steps)}</ol>
+  <div class="section-head"><div><h2>How it works for students</h2><p>Four steps from finding an opportunity to applying for it.</p></div></div>
+  <ol class="ab-steps">{num_steps}</ol>
 </div></section>
-<section class="section section-alt" id="access"><div class="wrap split" style="align-items:start">
+
+<section class="section section-alt" id="verify"><div class="wrap ab-two">
   <div>
-    <p class="eyebrow">Visitors and members</p>
-    <h2 style="margin-top:.6rem;font-size:var(--step-2)">What you can do with and without an account</h2>
-    <p style="color:var(--muted);margin-top:1rem;max-width:32rem">Anyone can browse a preview. A free account unlocks the full platform, so we can keep your saved list, tracker and progress for you.</p>
-    <div class="plan-actions" data-auth-out style="margin-top:1.25rem">
-      <button class="btn btn-google" type="button" data-google-signin>{GOOGLE_G}Continue with Google</button>
-      <a class="btn btn-lime" href="signup.html">Create a free account</a>
+    <h2>How we verify</h2>
+    <p class="ab-lead">Reposts and forwarded images are only leads. A listing goes live after we confirm the organizer, eligibility, dates, format, cost and the real application link on the official page. We publish it with the date we checked it, recheck open listings every week, correct mistakes quickly and note every correction.</p>
+    <p style="margin-top:1.25rem"><a class="link-arrow" href="editorial-policy.html">Read our editorial policy {icon("arrow")}</a></p>
+  </div>
+  <div class="ab-never"><h3>{icon("shield")}What SWABUD will never do</h3><ul>{never_html}</ul></div>
+</div></section>
+
+<section class="section"><div class="wrap">
+  <div class="ab-mv">
+    <div><p class="ab-label">Mission</p><p class="ab-big">Make meaningful learning and career opportunities easy for students in Nepal to discover, trust and access.</p></div>
+    <div><p class="ab-label">Vision</p><p class="ab-big">Become the most trusted student opportunity platform in Nepal.</p></div>
+  </div>
+  <h2 class="ab-values-title">What we hold ourselves to</h2>
+  <ul class="ab-values">{val_html}</ul>
+</div></section>
+
+<section class="section section-alt" id="access"><div class="wrap ab-two">
+  <div>
+    <h2>With and without an account</h2>
+    <p class="ab-lead">Anyone can browse a preview. A free account unlocks the full platform, so we can keep your saved list, tracker and progress for you.</p>
+    <div class="plan-actions" data-auth-out style="margin-top:1.5rem">
+      <a class="btn btn-lime" href="signup.html">{icon("user")}Create a free account</a>
+      <a class="btn btn-ghost" href="login.html">Sign in</a>
     </div>
-    <div class="plan-actions" data-auth-in style="margin-top:1.25rem"><a class="btn btn-lime" href="profile.html">Open my dashboard {icon("arrow")}</a></div>
+    <div class="plan-actions" data-auth-in style="margin-top:1.5rem"><a class="btn btn-lime" href="profile.html">Open my dashboard {icon("arrow")}</a></div>
   </div>
   <div class="table-wrap"><table class="access-table">
     <thead><tr><th scope="col">Feature</th><th scope="col">Visitor</th><th scope="col">Member (free)</th></tr></thead>
     <tbody>{table}</tbody>
   </table></div>
 </div></section>
-<section class="section"><div class="wrap split">
-  <div>
-    <p class="eyebrow">How we verify</p>
-    <h2 style="margin-top:.6rem;font-size:var(--step-2)">Nothing goes live until the official page confirms it</h2>
-    <p style="color:var(--muted);margin-top:1rem;max-width:34rem">Reposts and forwarded images are only leads. We confirm every fact at the source, publish it with a check date, correct mistakes quickly and note every correction.</p>
-    <p style="margin-top:1.25rem"><a class="link-arrow" href="editorial-policy.html">Read our editorial policy {icon("arrow")}</a></p>
-  </div>
-  <div class="callout"><h3>{icon("shield")}What SWABUD will never do</h3><ul>
-    <li>Charge students to see listings or to use their account</li><li>Sell or share student data</li><li>Promise jobs, visas or selection</li><li>Present a paid listing as an independent recommendation</li><li>Ask for your password, OTP or bank details</li></ul></div>
+
+<section class="section"><div class="wrap ab-two">
+  <div><h2>Students first</h2>
+  <p class="ab-lead">We start with IT and tech-interested students in Nepal: from first-year BCA, BIT, BSc CSIT and BE students to fresh graduates, in every province, plus the clubs, colleges and companies that run genuine opportunities.</p></div>
+  <div><h2>Built with students</h2>
+  <p class="ab-lead">Campus ambassadors, opportunity researchers, content creators, designers and developers help classmates across Nepal find opportunities they would otherwise miss.</p>
+  <p style="margin-top:1.25rem"><a class="btn btn-navy" href="join.html">Join SWABUD {icon("arrow")}</a></p></div>
 </div></section>
-<section class="section section-alt"><div class="wrap split">
-  <div><p class="eyebrow">Mission</p><h2 style="margin-top:.6rem;font-size:var(--step-2)">Make meaningful learning and career opportunities easy for students in Nepal to discover, trust and access.</h2></div>
-  <div><p class="eyebrow">Vision</p><h2 style="margin-top:.6rem;font-size:var(--step-2)">Become the most trusted student opportunity platform in Nepal.</h2></div>
-</div></section>
-<section class="section"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Values</p><h2>What we hold ourselves to</h2></div></div>
-  <div class="value-grid">{vals}</div>
-</div></section>
-<section class="section section-alt"><div class="wrap split">
-  <div><p class="eyebrow">Who it's for</p><h2 style="margin-top:.6rem;font-size:var(--step-2)">Students first</h2>
-  <p style="color:var(--muted);margin-top:1rem">We start with IT and tech-interested students in Nepal: from first-year BCA, BIT, BSc CSIT and BE students to fresh graduates, in every province, plus the clubs, colleges and companies that run genuine opportunities.</p>
-  <p style="margin-top:1.25rem;display:flex;gap:.75rem;flex-wrap:wrap"><a class="btn btn-navy" href="join.html">Join SWABUD</a></p></div>
-  <div><p class="eyebrow">Built by students</p><h2 style="margin-top:.6rem;font-size:var(--step-2)">Help us grow it</h2>
-  <p style="color:var(--muted);margin-top:1rem">SWABUD is built with students. Campus ambassadors, opportunity researchers, content creators, designers and developers help classmates across Nepal find opportunities they would otherwise miss.</p>
-  <p style="margin-top:1.25rem"><a class="link-arrow" href="join.html">See volunteer roles {icon("arrow")}</a></p></div>
-</div></section>
-<section class="section" id="partners" style="scroll-margin-top:80px"><div class="wrap">
-  <div class="section-head"><div><p class="eyebrow">Partners</p><h2>Our partners</h2><p>Student communities, colleges and organizations that help SWABUD reach students across Nepal.</p></div>
+
+<section class="section section-alt" id="partners"><div class="wrap">
+  <div class="section-head"><div><h2>Our partners</h2><p>Student communities, colleges and organizations that help SWABUD reach students across Nepal.</p></div>
   <a class="link-arrow" href="contact.html#contact-form">Become a partner {icon("arrow")}</a></div>
   <div class="partner-grid">{partner_cards()}</div>
 </div></section>
-<section class="section section-alt"><div class="wrap split">
-  <div><p class="eyebrow">Questions</p><h2 style="margin-top:.6rem;font-size:var(--step-2)">About SWABUD, answered</h2>
-  <p style="color:var(--muted);margin-top:1rem">Still curious? Write to <a href="mailto:{SITE['email']}">{SITE['email']}</a> or use the <a href="contact.html">contact form</a>.</p></div>
+
+<section class="section"><div class="wrap ab-two">
+  <div><h2>Questions, answered</h2>
+  <p class="ab-lead">Still curious? Write to <a href="mailto:{SITE['email']}">{SITE['email']}</a> or use the <a href="contact.html">contact form</a>.</p></div>
   <div class="faq">{faq}</div>
 </div></section>"""
     return page("about.html", "About", "About SWABUD: a student tech opportunity platform for Nepal with verified hackathons, CTFs, fellowships, scholarships, events, courses and volunteering, and free member tools to apply.", body, "about.html")
@@ -2331,21 +2403,18 @@ def build_extras(paths):
 # ---------------------------------------------------------------- admin panel and live listings
 def build_listing_shell():
     """listing.html?id=<slug>: shows a listing published from the admin panel before the next rebuild (assets/js/live.js)."""
-    body = f"""<div id="live-listing"><section class="navy page-head"><div class="navy-pattern"></div><div class="wrap"><div class="frame">
+    body = f"""<div id="live-listing"><section class="page-head"><div class="wrap">
   <p class="eyebrow">Opportunities</p><h1>Loading this listing...</h1><p>One moment while we fetch the latest details.</p>
-</div></div></section></div>
+</div></section></div>
 <template id="tpl-google">{GOOGLE_G}</template>"""
     return page("listing.html", "Opportunity", "An opportunity listed on SWABUD.", body, "opportunities.html", noindex=True, page_id="listing", scripts=("postmaker.js", "planner.js"))
 
 def build_admin():
     """admin.html: add, edit and publish opportunities without touching code (assets/js/admin.js, supabase/admin.sql)."""
-    body = f"""<section class="admin-head navy"><div class="navy-pattern"></div><div class="wrap">
-  <p class="eyebrow">SWABUD team</p><h1>Admin panel</h1>
-  <p>Add, edit and publish opportunities. Published listings show on the site straight away.</p>
-</div></section>
-<section class="section admin-section"><div class="wrap"><div id="admin-app" aria-live="polite"><p class="admin-loading">Loading the admin panel...</p></div></div></section>
+    nav = '<div id="adm-side-nav"></div>'
+    body = f"""<div class="admin-section"><div id="admin-app" aria-live="polite"><p class="admin-loading">Loading the admin panel...</p></div></div>
 <template id="tpl-google">{GOOGLE_G}</template>"""
-    return page("admin.html", "Admin panel", "SWABUD admin panel.", body, "", noindex=True, page_id="admin", scripts=("admin.js", "admin-insights.js"))
+    return app_page("admin.html", "Admin panel", "SWABUD admin panel.", "admin", nav, body, "admin", scripts=("admin.js", "admin-insights.js"))
 
 def build_admin_data():
     """Full listing data for the admin panel, so existing listings can be edited there."""

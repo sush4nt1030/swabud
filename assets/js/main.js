@@ -267,7 +267,7 @@
     /* saving is a member feature */
     if (!(SW.auth && SW.auth.user)) {
       ssSet("swabud-next", location.pathname.replace(/^.*?([a-z0-9\-]+\/)?([a-z0-9\-]+\.html)$/i, "$1$2") || "profile.html");
-      ssSet("swabud-flash", "Log in or create a free account to save opportunities.");
+      ssSet("swabud-flash", "Sign in or create a free account to save opportunities.");
       location.href = (SW.auth && SW.auth.base || "") + "login.html";
       return;
     }
@@ -295,6 +295,99 @@
       var cat = document.getElementById("hero-cat").value;
       window.location.href = "opportunities.html" + (cat ? "#" + cat : "");
     });
+  }
+
+  /* ---------- dashboards: sidebar menu on phones, top bar title follows the section ---------- */
+  var appEl = document.querySelector(".app");
+  if (appEl) {
+    var appSide = document.getElementById("app-side"), appMenu = document.querySelector("[data-app-menu]"), appScrim = document.querySelector("[data-app-close]");
+    var appTitle = document.getElementById("app-top-title");
+    var appOpen = function (o) {
+      appEl.classList.toggle("is-open", o);
+      appMenu.setAttribute("aria-expanded", o ? "true" : "false");
+      appScrim.hidden = !o;
+      if (o) { var f = appSide.querySelector("[aria-selected=true], [aria-current=page], a, button"); if (f) f.focus(); }
+    };
+    appMenu.addEventListener("click", function () { appOpen(!appEl.classList.contains("is-open")); });
+    appScrim.addEventListener("click", function () { appOpen(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && appEl.classList.contains("is-open")) { appOpen(false); appMenu.focus(); } });
+    appSide.addEventListener("click", function (e) { if (e.target.closest("[data-tab], .adm-tab")) appOpen(false); });
+    var syncAppTitle = function () {
+      var cur = appSide.querySelector('[data-tab][aria-selected="true"] span');
+      if (cur && appTitle) appTitle.textContent = cur.textContent;
+    };
+    if (window.MutationObserver) new MutationObserver(syncAppTitle).observe(appSide, { attributes: true, subtree: true, attributeFilter: ["aria-selected"] });
+    syncAppTitle();
+  }
+
+  /* ---------- home page board: every listing, by status ---------- */
+  var board = document.getElementById("board");
+  if (board) {
+    var bList = document.getElementById("board-list");
+    var bRows = Array.prototype.slice.call(bList.querySelectorAll(".ob-row"));
+    bRows.forEach(function (r, i) { r._i = i; });
+    var bTabs = Array.prototype.slice.call(board.querySelectorAll("[data-board-tab]"));
+    var bMore = board.querySelector("[data-board-more]"), bLock = board.querySelector("[data-board-lock]");
+    var bEmpty = board.querySelector("[data-board-empty]"), bAll = board.querySelector("[data-board-all]"), bLeft = board.querySelector("[data-board-left]");
+    var GROUP = {
+      all: function (s) { return s !== "closed"; },
+      open: function (s) { return s === "open" || s === "closing" || s === "rolling"; },
+      closing: function (s) { return s === "closing"; },
+      live: function (s) { return s === "live"; },
+      upcoming: function (s) { return s === "upcoming" || s === "recurring"; },
+      rolling: function (s) { return s === "rolling"; }
+    };
+    var DIR_HASH = { open: "open", closing: "closing", live: "live", upcoming: "upcoming" };
+    var B_FIRST = 12, B_PAGE = 24, B_VISITOR = 9, bTab = "all", bLimit = B_FIRST;
+    function bTarget(r) { var t = Number(r.getAttribute("data-live-target")); return t || Infinity; }
+    function bApply() {
+      var member = root.getAttribute("data-access") === "full", lim = member ? bLimit : B_VISITOR;
+      bRows.sort(function (a, b) {
+        var ra = RANK[a.getAttribute("data-live-status")], rb = RANK[b.getAttribute("data-live-status")];
+        return (ra - rb) || (bTarget(a) - bTarget(b)) || (a._i - b._i);
+      });
+      var counts = {}, f = GROUP[bTab], shown = 0, total = 0;
+      Object.keys(GROUP).forEach(function (k) { counts[k] = 0; });
+      bRows.forEach(function (r) {
+        var s = r.getAttribute("data-live-status");
+        Object.keys(GROUP).forEach(function (k) { if (GROUP[k](s)) counts[k]++; });
+        var ok = f(s);
+        if (ok) total++;
+        r.hidden = !(ok && shown < lim);
+        if (!r.hidden) shown++;
+        bList.appendChild(r);
+      });
+      each("[data-board-count]", function (el) {
+        var c = counts[el.getAttribute("data-board-count")]; el.textContent = c;
+        var g = el.closest(".glance-item"); if (g) g.classList.toggle("is-zero", !c);
+      });
+      bTabs.forEach(function (t) { t.setAttribute("aria-selected", t.getAttribute("data-board-tab") === bTab ? "true" : "false"); });
+      var left = total - shown;
+      bEmpty.hidden = total > 0;
+      bMore.hidden = !member || left <= 0;
+      if (!bMore.hidden) bMore.querySelector("span").textContent = "Show " + Math.min(B_PAGE, left) + " more (" + left + " left)";
+      bLock.hidden = member || left <= 0;
+      if (bLeft) bLeft.textContent = total;
+      bAll.setAttribute("href", "opportunities.html" + (DIR_HASH[bTab] ? "#" + DIR_HASH[bTab] : ""));
+    }
+    function bSet(tab) { bTab = GROUP[tab] ? tab : "all"; bLimit = B_FIRST; bApply(); }
+    bTabs.forEach(function (t) { t.addEventListener("click", function () { bSet(t.getAttribute("data-board-tab")); }); });
+    board.querySelector("[role=tablist]").addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      var i = bTabs.indexOf(document.activeElement); if (i < 0) return;
+      var n = bTabs[(i + (e.key === "ArrowRight" ? 1 : bTabs.length - 1)) % bTabs.length];
+      n.focus(); n.click(); e.preventDefault();
+    });
+    each("[data-board-jump]", function (b) {
+      b.addEventListener("click", function () {
+        bSet(b.getAttribute("data-board-jump"));
+        board.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+    bMore.addEventListener("click", function () { bLimit += B_PAGE; bApply(); });
+    bApply();
+    SW.onStatusChange = bApply;
+    document.addEventListener("swabud:auth", bApply);
   }
 
   /* ---------- directory ---------- */
@@ -462,7 +555,7 @@
     var stored = ssTake("swabud-q");
     if (stored) qIn.value = stored;
     var h = (location.hash || "").replace("#", "");
-    if (h === "closing" || h === "live") { stIn.value = h; h = ""; }
+    if (h === "closing" || h === "live" || h === "open" || h === "upcoming") { stIn.value = h; h = ""; }
     setCat(chips.some(function (c) { return c.dataset.cat === h; }) ? h : "", false);
     window.addEventListener("hashchange", function () {
       var hh = (location.hash || "").replace("#", "");

@@ -6,10 +6,10 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Student tools | SWABUD</title>
-<script src="assets/js/config.js?v=202612220622"></script>
-<script src="assets/js/theme.js?v=202612220622"></script>
-<meta name="swabud-build" content="202612220622">
-<meta name="swabud-built" content="2026-12-22T06:22:53+05:45">
+<script src="assets/js/config.js?v=202612221505"></script>
+<script src="assets/js/theme.js?v=202612221505"></script>
+<meta name="swabud-build" content="202612221505">
+<meta name="swabud-built" content="2026-12-22T15:05:45+05:45">
 <meta name="description" content="Free tools for students in Nepal: check if an offer is real, check a consultancy quote against official fees, ask for opportunities in your province, and print a notice-board poster for your college.">
 <link rel="canonical" href="https://swabud.tech/tools.html">
 <meta name="theme-color" content="#101C30">
@@ -29,8 +29,8 @@
 <link rel="alternate" type="application/rss+xml" title="SWABUD opportunities" href="https://swabud.tech/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=202612220622">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="assets/css/style.css?v=202612221505">
 
 </head>
 <body>
@@ -42,30 +42,28 @@
       <img class="logo-on-light" src="assets/img/logo-wordmark.svg" alt="SWABUD" width="148" height="22">
       <img class="logo-on-dark" src="assets/img/logo-wordmark-white.svg" alt="SWABUD" width="148" height="22">
     </a>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <ul class="nav-links"><li><a href="opportunities.html">Opportunities</a></li><li class="members-only"><a href="calendar.html">Calendar</a></li><li class="members-only"><a href="learn.html">Learn</a></li><li class="members-only"><a href="career.html">Career</a></li><li><a href="tools.html" aria-current="page">Student tools</a></li><li class="visitors-only"><a href="passport.html">Passport</a></li><li><a href="about.html">About</a></li><li class="visitors-only"><a href="contact.html">Contact</a></li></ul>
+      <div class="nav-menu-auth" data-auth-out><a class="btn btn-lime btn-block" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>Sign in or create an account</a></div>
+      <div class="nav-menu-auth" data-auth-in><a class="btn btn-navy btn-block" href="profile.html"><svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg>Open my dashboard</a></div>
+    </nav>
     <div class="nav-tools">
-      <a class="icon-btn" href="profile.html#saved" data-auth-in aria-label="Saved opportunities and tracker"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="count" data-saved-count hidden>0</span></a>
+      <a class="icon-btn nav-saved" href="profile.html#saved" data-auth-in aria-label="Saved opportunities and tracker"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="count" data-saved-count hidden>0</span></a>
       <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark mode" title="Light or dark mode"><span class="i-moon"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="i-sun"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></span></button>
-      <a class="icon-btn account-btn" href="login.html" data-account-btn data-href-in="profile.html" data-href-out="login.html" aria-label="Log in or sign up"><span data-account-icon><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><span class="avatar avatar-xs" data-avatar hidden></span></a>
+      <a class="btn btn-lime btn-sm nav-signin" href="login.html" data-auth-out>Sign in</a>
+      <a class="nav-user" href="profile.html" data-auth-in title="My dashboard"><span class="avatar" data-avatar></span><span class="nav-user-name">Dashboard</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>Menu</button>
     </div>
-    <nav class="nav-menu" id="nav-menu" aria-label="Main">
-      <ul class="nav-links"><li><a href="opportunities.html">Opportunities</a></li><li><a href="tools.html" aria-current="page">Student tools</a></li><li class="members-only"><a href="calendar.html">Calendar</a></li><li class="members-only"><a href="sources.html">Sources</a></li><li class="members-only"><a href="learn.html">Learn</a></li><li class="members-only"><a href="career.html">Career</a></li><li><a href="about.html">About</a></li><li class="visitors-only"><a href="index.html#partners">Partners</a></li><li class="visitors-only"><a href="contact.html">Contact</a></li></ul>
-      <div class="nav-auth" data-auth-out>
-        <a class="btn btn-ghost btn-sm" href="login.html">Log in</a>
-        <a class="btn btn-lime btn-sm" href="signup.html">Sign up</a>
-      </div>
-      <a class="nav-user" href="profile.html" data-auth-in title="My dashboard"><span class="avatar" data-avatar></span><span class="nav-user-name" data-user-name>Dashboard</span></a>
-    </nav>
   </div>
 </header>
-<main id="main"><section class="navy page-head"><div class="navy-pattern"></div>
-  <div class="wrap"><div class="frame">
+<main id="main"><section class="page-head">
+  <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Student tools</span></nav>
     <p class="eyebrow">Free for every student</p>
     <h1>Student tools</h1>
     <p>Four free tools for problems students in Nepal run into all the time: fake offers, inflated consultancy bills, opportunities that never reach your city, and notices that never reach your college. No account needed.</p>
     
-  </div></div>
+  </div>
 </section>
 <section class="section" style="padding-top:2rem"><div class="wrap">
   <div class="tool-grid"><a class="tool-card" href="check.html">
@@ -116,7 +114,7 @@
         <h2>Your account</h2>
         <ul>
           <li data-auth-out><a href="signup.html">Create a free account</a></li>
-          <li data-auth-out><a href="login.html">Log in</a></li>
+          <li data-auth-out><a href="login.html">Sign in</a></li>
           <li><a href="profile.html">My dashboard</a></li>
           <li><a href="profile.html#saved">Saved and tracker</a></li>
           <li><a href="submit.html">Submit an opportunity</a></li>
@@ -148,10 +146,10 @@
     </div>
   </div>
 </footer>
-<script src="assets/js/main.js?v=202612220622" defer></script>
-<script src="assets/js/nepali-date.js?v=202612220622" defer></script>
-<script src="assets/js/auth.js?v=202612220622" defer></script>
-<script src="assets/js/member.js?v=202612220622" defer></script>
-<script src="assets/js/live.js?v=202612220622" defer></script>
+<script src="assets/js/main.js?v=202612221505" defer></script>
+<script src="assets/js/nepali-date.js?v=202612221505" defer></script>
+<script src="assets/js/auth.js?v=202612221505" defer></script>
+<script src="assets/js/member.js?v=202612221505" defer></script>
+<script src="assets/js/live.js?v=202612221505" defer></script>
 </body>
 </html>

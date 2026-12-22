@@ -21,8 +21,8 @@
 
   function loggedOut() {
     var next = location.pathname.replace(/^.*\/(opportunities\/[a-z0-9-]+\.html)$/i, "$1");
-    out.innerHTML = '<p class="tf-lead">Log in to see who is looking for a team and to post your own. It is free.</p>' +
-      '<div class="tf-actions"><a class="btn btn-lime btn-sm" href="../login.html" data-set-next="' + esc(next) + '">' + icon("user") + "Log in to find a team</a>" +
+    out.innerHTML = '<p class="tf-lead">Sign in to see who is looking for a team and to post your own. It is free.</p>' +
+      '<div class="tf-actions"><a class="btn btn-lime btn-sm" href="../login.html" data-set-next="' + esc(next) + '">' + icon("user") + "Sign in to find a team</a>" +
       '<a class="btn btn-ghost btn-sm" href="../signup.html" data-set-next="' + esc(next) + '">Create a free account</a></div>';
   }
   function notReady() {

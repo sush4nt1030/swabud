@@ -147,15 +147,20 @@
   }
 
   /* ---------- gates ---------- */
-  function gate(html) { app.innerHTML = '<div class="adm-gate">' + html + "</div>"; }
+  function gate(html) {
+    var side = $("#adm-side-nav"), top = $("#app-top-extra");
+    if (side) side.innerHTML = '<p class="app-nav-note">Sign in with an admin account to see the admin sections.</p>';
+    if (top) top.innerHTML = "";
+    app.innerHTML = '<div class="adm-gate">' + html + "</div>";
+  }
   function gateOff() {
     gate("<h2>Accounts aren't switched on yet</h2><p>The admin panel uses the same Supabase accounts as the rest of the site. Add your Supabase URL and key in <code>assets/js/config.js</code> (README, Step 2), publish, then come back here.</p>");
   }
   function gateLogin() {
     var g = $("#tpl-google");
-    gate("<h2>Log in with your admin account</h2><p>Use the same Google account or email you added as an admin in Supabase.</p>" +
+    gate("<h2>Sign in with your admin account</h2><p>Use the same Google account or email you added as an admin in Supabase.</p>" +
       '<div class="gate-actions"><button class="btn btn-google" type="button" data-google-signin data-next="admin.html">' + (g ? g.innerHTML : "") + "Continue with Google</button>" +
-      '<a class="btn btn-navy" href="login.html" data-set-next="admin.html">' + icon("user") + "Log in with email</a></div>");
+      '<a class="btn btn-navy" href="login.html" data-set-next="admin.html">' + icon("user") + "Sign in with email</a></div>");
   }
   function sqlBox(sql) {
     return '<div class="adm-code"><code>' + esc(sql) + '</code><button class="btn btn-ghost btn-sm" type="button" data-copy="' + esc(sql) + '" data-copy-done="SQL copied">' + icon("share") + "Copy</button></div>";
@@ -207,15 +212,26 @@
       return '<a class="adm-tab' + (cls ? " " + cls : "") + '" href="#' + h + '"' + (active === h ? ' aria-current="page"' : "") + ">" + label + (extra || "") + "</a>";
     };
     var pend = pending();
-    app.innerHTML = '<div class="adm-bar"><nav class="adm-tabs" aria-label="Admin sections">' +
-      tab("list", icon("list") + "All listings", ' <span class="adm-count">' + entries().length + "</span>") +
-      tab("new", icon("plus") + "Add opportunity", "", "adm-add") +
-      tab("subs", icon("send") + "Submissions", ' <span class="adm-count' + (pend ? " hot" : "") + '">' + pend + "</span>") +
-      tab("members", icon("users") + "Members & activity") +
-      tab("proofs", icon("check") + "Passport proofs", ' <span class="adm-count' + (pendProofs() ? " hot" : "") + '">' + pendProofs() + "</span>") +
-      tab("publish", icon("spark") + "Publishing") +
-      '</nav><div class="adm-who">' + (S.store && S.store.demo ? '<span class="adm-mode">Preview mode · saved in this browser</span>' : "") +
-      "<span>" + esc(A.user && A.user.email) + '</span><a href="' + BASE + 'opportunities.html" target="_blank" rel="noopener">View site ' + icon("external") + "</a></div></div>" + body;
+    var tabs = tab("list", icon("list") + "<span>All listings</span>", ' <span class="adm-count">' + entries().length + "</span>") +
+      tab("new", icon("plus") + "<span>Add opportunity</span>", "", "adm-add") +
+      tab("subs", icon("send") + "<span>Submissions</span>", ' <span class="adm-count' + (pend ? " hot" : "") + '">' + pend + "</span>") +
+      tab("members", icon("users") + "<span>Members &amp; activity</span>") +
+      tab("proofs", icon("check") + "<span>Passport proofs</span>", ' <span class="adm-count' + (pendProofs() ? " hot" : "") + '">' + pendProofs() + "</span>") +
+      tab("publish", icon("spark") + "<span>Publishing</span>");
+    var who = (S.store && S.store.demo ? '<span class="adm-mode">Preview mode · saved in this browser</span>' : "") +
+      '<span class="adm-email">' + esc(A.user && A.user.email) + '</span><a class="btn btn-ghost btn-sm" href="' + BASE + 'opportunities.html" target="_blank" rel="noopener">View site ' + icon("external") + "</a>";
+    var side = $("#adm-side-nav"), top = $("#app-top-extra"), title = $("#app-top-title");
+    if (side) {
+      /* the dashboard layout: section links in the sidebar, the account line in the top bar */
+      side.innerHTML = '<nav class="adm-tabs adm-tabs-side" aria-label="Admin sections">' + tabs + "</nav>";
+      if (top) top.innerHTML = '<span class="adm-who">' + who + "</span>";
+      var cur = side.querySelector('[aria-current="page"] span');
+      if (title) title.textContent = cur ? cur.textContent : "Admin panel";
+      document.dispatchEvent(new CustomEvent("swabud:app-nav"));
+      app.innerHTML = body;
+    } else {
+      app.innerHTML = '<div class="adm-bar"><nav class="adm-tabs" aria-label="Admin sections">' + tabs + '</nav><div class="adm-who">' + who + "</div></div>" + body;
+    }
   }
 
   /* ---------- list view ---------- */
