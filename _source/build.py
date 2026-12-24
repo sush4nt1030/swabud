@@ -43,7 +43,7 @@ LABELS = {"open": "Open", "closing": "Closing soon", "live": "Happening now", "u
 REGIONS = {"nepal": "In Nepal", "online": "Online", "abroad": "Abroad"}
 RANK = {"closing": 0, "live": 1, "open": 2, "rolling": 3, "upcoming": 4, "recurring": 5, "closed": 6}
 
-FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Geist:wght@400..700&display=swap"
+FONTS = "https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
 
 # ---------------------------------------------------------------- icons
 ICONS = {
@@ -700,21 +700,20 @@ def board_row(o):
   <div class="ob-save">{save_btn(o)}</div>
 </li>"""
 
-DEP_VERB = {"Closes": "Closes in", "Starts": "Starts in", "Opens": "Opens in", "Ends": "Ends in"}
-
-def flaps(text):
-    """Split-flap tiles: one tile per character, a gap for a space."""
-    return "".join('<span class="flap-gap"></span>' if ch == " " else f'<span class="flap">{e(ch)}</span>' for ch in text)
-
-def dep_row(o):
-    """A row on the home page departures board."""
+def hero_card(o):
+    """A glass card in the home page hero: one of the next three deadlines, with a live countdown."""
     s_, target, verb, _ = phase(o)
     x = target.date()
-    when = f"{x.day:02d} {x.strftime('%b').upper()}"
-    return f"""<li class="dep-row" {data_attrs(o)} data-slug="{o['slug']}">
-  <span class="dep-flaps" aria-label="{x.day} {x.strftime('%B')}">{flaps(when)}</span>
-  <span class="dep-main"><a href="opportunities/{o['slug']}.html">{e(o['title'])}</a><small><span>{e(CAT[o['category']][2])}</span><span>{e(short_where(o))}</span></small></span>
-  <span class="dep-count"><small data-dep-verb>{DEP_VERB.get(verb, verb)}</small><b data-dep-count>{e(countdown(o).split(" in ", 1)[-1])}</b></span>
+    left = target - NOW
+    d_, h_ = max(0, left.days), max(0, left.seconds // 3600)
+    m_ = max(0, (left.seconds % 3600) // 60)
+    units = "".join(f'<span><b data-u="{k}">{v:02d}</b><small>{lbl}</small></span>' for k, v, lbl in (("d", d_, "days"), ("h", h_, "hrs"), ("m", m_, "min")))
+    return f"""<li class="hero-card" {data_attrs(o)}>
+  <span class="hc-tag">{e(CAT[o['category']][2])}<span>{e(short_where(o))}</span></span>
+  <h3><a href="opportunities/{o['slug']}.html">{e(o['title'])}</a></h3>
+  <p class="hc-org">{e(o['organizer'])}</p>
+  <span class="hc-units" data-hc-units>{units}</span>
+  <span class="hc-when"><i aria-hidden="true"></i><span data-hc-when>{LABELS.get(s_, s_)}, {e(verb).lower()} {x.day} {x.strftime('%b')}</span></span>
 </li>"""
 
 def build_home():
@@ -736,30 +735,25 @@ def build_home():
     interest = "".join(f'<label class="chip-check"><input type="checkbox" name="interests" value="{e(c[2])}"><span>{e(c[2])}</span></label>' for c in CATS)
     opts_cat = "".join(f'<option value="{c[0]}">{e(c[2])}</option>' for c in CATS)
     upcoming = sorted([o for o in live if phase(o)[1]], key=lambda o: phase(o)[1])[:6]
-    dep_rows = "".join(dep_row(o) for o in upcoming)
+    hero_cards = "".join(hero_card(o) for o in upcoming[:3])
     hero_cats = "".join(f'<li><a href="opportunities.html#{c[0]}">{e(c[2])}<span>{cat_counts[c[0]]}</span></a></li>' for c in CATS)
     body = f"""
 <section class="navy home-hero">
-  <div class="wrap home-hero-grid">
-    <div class="hero-copy">
-      <h1 class="hero-title">Catch it before it closes.</h1>
-      <p class="hero-lead">Hackathons, CTFs, scholarships, fellowships and events for students in Nepal. Every listing is checked at the source and counts down in Nepal time.</p>
-      <form class="hero-search" id="hero-search" role="search">
-        <label class="visually-hidden" for="hero-q">Search opportunities</label>
-        <span class="hero-search-field">{icon("search")}<input id="hero-q" name="q" type="search" placeholder="Try: free CTF, AI hackathon, scholarship" autocomplete="off"></span>
-        <label class="visually-hidden" for="hero-cat">Category</label>
-        <select id="hero-cat" name="cat"><option value="">All categories</option>{opts_cat}</select>
-        <button class="btn btn-lime" type="submit">Search</button>
-      </form>
-      <ul class="hero-cats" aria-label="Browse by category">{hero_cats}</ul>
-    </div>
-    <div class="dep-board" aria-label="Next deadlines">
-      <div class="dep-head"><span class="dep-title"><i class="dep-live" aria-hidden="true"></i>Next deadlines</span><span class="dep-clock">Kathmandu <b data-npt-clock>{BUILD_DATE.strftime("%d %b")}</b></span></div>
-      <ol class="dep-list">{dep_rows}</ol>
-      <a class="dep-foot" href="#board">See all {n['total']} on the board</a>
-    </div>
+  <div class="glow-bg" aria-hidden="true"></div>
+  <div class="wrap hero-center">
+    <p class="hero-badge"><b>Live</b><span><span data-board-count="open">{st['open']}</span> open now, <span data-board-count="upcoming">{st['upcoming']}</span> coming up</span></p>
+    <h1 class="hero-title">Every opportunity for students in Nepal. <span class="glow-text">One place.</span></h1>
+    <p class="hero-lead">Hackathons, CTFs, scholarships, fellowships and events, checked at the official source and counting down in Nepal time.</p>
+    <form class="hero-search" id="hero-search" role="search">
+      <label class="visually-hidden" for="hero-q">Search opportunities</label>
+      <span class="hero-search-field">{icon("search")}<input id="hero-q" name="q" type="search" placeholder="Try: free CTF, AI hackathon, scholarship" autocomplete="off"></span>
+      <label class="visually-hidden" for="hero-cat">Category</label>
+      <select id="hero-cat" name="cat"><option value="">All categories</option>{opts_cat}</select>
+      <button class="btn btn-lime" type="submit">Search</button>
+    </form>
+    <ul class="hero-cats" aria-label="Browse by category">{hero_cats}</ul>
   </div>
-  <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="ridge-fill" d="M0 104 L70 92 L120 98 L180 66 L222 80 L268 38 L304 60 L344 50 L392 86 L446 72 L506 16 L548 48 L590 42 L640 78 L700 58 L752 92 L812 54 L862 26 L910 62 L968 50 L1020 84 L1080 68 L1130 94 L1190 60 L1250 80 L1310 46 L1370 88 L1440 76 L1440 120 L0 120 Z"/><path class="ridge-line" d="M0 104 L70 92 L120 98 L180 66 L222 80 L268 38 L304 60 L344 50 L392 86 L446 72 L506 16 L548 48 L590 42 L640 78 L700 58 L752 92 L812 54 L862 26 L910 62 L968 50 L1020 84 L1080 68 L1130 94 L1190 60 L1250 80 L1310 46 L1370 88 L1440 76"/></svg>
+  <div class="wrap"><ol class="hero-cards" aria-label="Next deadlines">{hero_cards}</ol></div>
 </section>
 
 <section class="section board-section" id="board"><div class="wrap">
@@ -789,7 +783,7 @@ def build_home():
     <h2>One free account. Every deadline, tracked.</h2>
     <p>Browse as a visitor, or sign up free with Google or email in under a minute. Your own dashboard keeps your saved listings, applications and deadlines in one place.</p>
     <div class="acct-actions">
-      <a class="btn btn-navy btn-lg" href="signup.html">Create a free account</a>
+      <a class="btn btn-lime btn-lg" href="signup.html">Create a free account</a>
       <a class="btn btn-ghost btn-lg" href="login.html">Sign in</a>
     </div>
   </div>
