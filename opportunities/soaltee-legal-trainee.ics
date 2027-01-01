@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:soaltee-legal-trainee-deadline@swabud.tech
+DTSTAMP:20270101T000000Z
+DTSTART;VALUE=DATE:20270114
+DTEND;VALUE=DATE:20270115
+SUMMARY:Deadline: Legal Trainee
+DESCRIPTION:A legal traineeship at Soaltee Hotel Limited for a fresh law graduate\, with drafting in English and Nepali. Details: https://swabud.tech/opportunities/soaltee-legal-trainee.html
+URL:https://swabud.tech/opportunities/soaltee-legal-trainee.html
+END:VEVENT
+END:VCALENDAR

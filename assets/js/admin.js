@@ -622,7 +622,7 @@
     t = String(t || "").toLowerCase();
     var hit = CATS.filter(function (c) { return c[0] === t || c[1].toLowerCase() === t || c[2].toLowerCase() === t || t.indexOf(c[2].toLowerCase()) !== -1; })[0];
     if (hit) return hit[0];
-    if (/ctf|security/.test(t)) return "ctf"; if (/intern|fellow/.test(t)) return "internships"; if (/scholar/.test(t)) return "scholarships";
+    if (/ctf|security/.test(t)) return "ctf"; if (/intern|fellow/.test(t)) return "internships"; if (/\bjobs?\b|vacanc|trainee|career/.test(t)) return "jobs"; if (/scholar/.test(t)) return "scholarships";
     if (/course|cert/.test(t)) return "courses"; if (/volunt/.test(t)) return "volunteering"; if (/event|conference|meetup|workshop/.test(t)) return "events";
     if (/hack|compet|contest/.test(t)) return "hackathons";
     return "programs";

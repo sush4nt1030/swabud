@@ -22,7 +22,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "_source", "data", "opportunities.json")
-CATS = {"hackathons", "ctf", "internships", "scholarships", "events", "courses", "volunteering", "programs"}
+CATS = {"hackathons", "ctf", "internships", "jobs", "scholarships", "events", "courses", "volunteering", "programs"}
 REGIONS = {"nepal", "online", "abroad"}
 BASES = {"open", "upcoming", "rolling", "recurring", "closed"}
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")

@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:saathi-teachers-8th-cohort-deadline@swabud.tech
+DTSTAMP:20270101T000000Z
+DTSTART;VALUE=DATE:20270114
+DTEND;VALUE=DATE:20270115
+SUMMARY:Deadline: Saathi Teachers\, 8th cohort (15 paid teaching posts)
+DESCRIPTION:Teach English or Maths to grades 1 to 5 in community schools for two years\, after a residential pre-service training. 15 posts in Sindhupalchok and Tanahun. Details: https://swabud.tech/opportunities/saathi-teachers-8th-cohort.html
+URL:https://swabud.tech/opportunities/saathi-teachers-8th-cohort.html
+END:VEVENT
+END:VCALENDAR

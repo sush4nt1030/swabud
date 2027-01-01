@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:setopixel-ai-automation-intern-deadline@swabud.tech
+DTSTAMP:20270101T000000Z
+DTSTART;VALUE=DATE:20270115
+DTEND;VALUE=DATE:20270116
+SUMMARY:Deadline: AI and Agentic Automation Intern (5 vacancies)
+DESCRIPTION:An on-site internship building AI agents\, automation and SaaS features with Python\, with a monthly stipend and a chance of a full-time job. Details: https://swabud.tech/opportunities/setopixel-ai-automation-intern.html
+URL:https://swabud.tech/opportunities/setopixel-ai-automation-intern.html
+END:VEVENT
+END:VCALENDAR

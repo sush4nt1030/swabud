@@ -1,7 +1,7 @@
 {
   "name": "SWABUD",
   "short_name": "SWABUD",
-  "description": "Verified tech opportunities for students in Nepal",
+  "description": "Verified opportunities, internships and jobs for students in Nepal",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#101C30",

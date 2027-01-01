@@ -33,7 +33,7 @@ create table if not exists public.passport_entries (
   user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
   slug         text check (slug is null or char_length(slug) between 1 and 120),
   title        text not null check (char_length(title) between 2 and 140),
-  category     text not null check (category in ('hackathons', 'ctf', 'internships', 'scholarships', 'events', 'courses', 'volunteering', 'programs', 'other')),
+  category     text not null check (category in ('hackathons', 'ctf', 'internships', 'jobs', 'scholarships', 'events', 'courses', 'volunteering', 'programs', 'other')),
   organizer    text not null default '' check (char_length(organizer) <= 120),
   result       text not null check (result in ('participated', 'finalist', 'winner', 'selected', 'completed', 'volunteered', 'organized')),
   happened_on  date not null check (happened_on between date '2000-01-01' and date '2100-01-01'),

@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:techminds-assistant-network-administrator-deadline@swabud.tech
+DTSTAMP:20270101T000000Z
+DTSTART;VALUE=DATE:20270111
+DTEND;VALUE=DATE:20270112
+SUMMARY:Deadline: Assistant Network Administrator (10 vacancies)
+DESCRIPTION:An entry-level network operations job with 10 openings. You monitor and support the network in rotating shifts\; a CCNA is a plus. Details: https://swabud.tech/opportunities/techminds-assistant-network-administrator.html
+URL:https://swabud.tech/opportunities/techminds-assistant-network-administrator.html
+END:VEVENT
+END:VCALENDAR

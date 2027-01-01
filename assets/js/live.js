@@ -25,7 +25,8 @@
   var MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var CATS = [
     ["hackathons", "Hackathons & Competitions", "Hackathons"], ["ctf", "CTFs & Security Challenges", "CTFs"],
-    ["internships", "Internships & Fellowships", "Fellowships"], ["scholarships", "Scholarships", "Scholarships"],
+    ["internships", "Internships & Fellowships", "Internships"], ["jobs", "Jobs & Traineeships", "Jobs"],
+    ["scholarships", "Scholarships", "Scholarships"],
     ["events", "Events & Conferences", "Events"], ["courses", "Courses & Certifications", "Courses"],
     ["volunteering", "Volunteering", "Volunteering"], ["programs", "Student Programs & Perks", "Programs"]
   ];

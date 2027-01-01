@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:karkhana-quality-operation-intern-deadline@swabud.tech
+DTSTAMP:20270101T000000Z
+DTSTART;VALUE=DATE:20270116
+DTEND;VALUE=DATE:20270117
+SUMMARY:Deadline: Quality Operation Intern (3 vacancies)
+DESCRIPTION:A full-time\, on-site internship checking the quality of Karkhana's educational portable lab materials. Details: https://swabud.tech/opportunities/karkhana-quality-operation-intern.html
+URL:https://swabud.tech/opportunities/karkhana-quality-operation-intern.html
+END:VEVENT
+END:VCALENDAR

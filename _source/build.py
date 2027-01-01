@@ -31,7 +31,8 @@ SITE = {
 CATS = [
     ("hackathons", "Hackathons & Competitions", "Hackathons", "Hackathons, coding contests and startup competitions", "trophy"),
     ("ctf", "CTFs & Security Challenges", "CTFs", "Capture-the-flag contests and legal hacking practice", "shield"),
-    ("internships", "Internships & Fellowships", "Fellowships", "Paid internships, fellowships and mentorships", "briefcase"),
+    ("internships", "Internships & Fellowships", "Internships", "Paid internships, fellowships and mentorships", "briefcase"),
+    ("jobs", "Jobs & Traineeships", "Jobs", "Entry-level jobs, traineeships and government vacancies", "idcard"),
     ("scholarships", "Scholarships", "Scholarships", "Funded study in Nepal and abroad", "globe"),
     ("events", "Events & Conferences", "Events", "Conferences, meetups and workshops", "mic"),
     ("courses", "Courses & Certifications", "Courses", "Free courses and certificates", "book"),
@@ -58,6 +59,7 @@ ICONS = {
     "external": '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     "arrow": '<path d="M5 12h14M13 6l6 6-6 6"/>',
     "trophy": '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.5 4.5 3.7 4.8M16 6h3.5c0 3-1.5 4.5-3.7 4.8M12 13v3.5M8.5 20h7M9.5 20c0-2 1-3.5 2.5-3.5s2.5 1.5 2.5 3.5"/>',
+    "idcard": '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.3c.6-1.5 1.8-2.3 3.2-2.3s2.6.8 3.2 2.3M14.5 10h3.5M14.5 13.5h3.5"/>',
     "briefcase": '<rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17"/>',
     "globe": '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5S9.5 6.1 12 3.5z"/>',
     "mic": '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5M9 20.5h6"/>',
@@ -321,7 +323,7 @@ def footer(pre):
     <div class="foot-grid">
       <div class="foot-brand">
         <img src="{pre}assets/img/logo-lockup-white.svg" alt="SWABUD: Discover. Connect. Grow." width="220" height="46">
-        <p>Verified hackathons, CTFs, internships, fellowships, scholarships, events, courses and volunteering for students in Nepal, in one place.</p>
+        <p>Verified hackathons, CTFs, internships, jobs, scholarships, events, courses and volunteering for students in Nepal, in one place.</p>
         <div class="foot-mail"><code id="foot-email">{SITE['email']}</code><button class="copy-btn" type="button" data-copy="{SITE['email']}" data-copy-target="#foot-email" data-copy-done="Email address copied">Copy</button></div>
         <div class="socials">{soc}</div>
       </div>
@@ -526,12 +528,17 @@ CITIES = [
     ("bharatpur", "Bharatpur (Chitwan)", "bagmati", 27.6833, 84.4333, "chitwan bharatpur"),
     ("hetauda", "Hetauda", "bagmati", 27.4284, 85.0322, "hetauda makwanpur"),
     ("dhulikhel", "Dhulikhel", "bagmati", 27.6253, 85.5561, "dhulikhel kavre banepa"),
+    ("chautara", "Chautara (Sindhupalchok)", "bagmati", 27.7766, 85.7147, "chautara sindhupalchok sindhupalchowk helambu melamchi"),
+    ("bidur", "Bidur (Nuwakot)", "bagmati", 27.9000, 85.1500, "bidur nuwakot"),
     ("biratnagar", "Biratnagar", "koshi", 26.4525, 87.2718, "biratnagar morang"),
     ("itahari", "Itahari", "koshi", 26.6646, 87.2718, "itahari sunsari"),
     ("dharan", "Dharan", "koshi", 26.8065, 87.2846, "dharan"),
     ("damak", "Damak (Jhapa)", "koshi", 26.6600, 87.7000, "damak jhapa birtamod"),
     ("ilam", "Ilam", "koshi", 26.9094, 87.9282, "ilam"),
-    ("janakpur", "Janakpur", "madhesh", 26.7288, 85.9263, "janakpur dhanusha"),
+    ("dhankuta", "Dhankuta", "koshi", 26.9830, 87.3214, "dhankuta"),
+    ("diktel", "Diktel (Khotang)", "koshi", 27.2130, 86.7940, "diktel khotang"),
+    ("janakpur", "Janakpur", "madhesh", 26.7288, 85.9263, "janakpur dhanusha dhanusa"),
+    ("jaleshwar", "Jaleshwar (Mahottari)", "madhesh", 26.6500, 85.8000, "jaleshwar mahottari bardibas"),
     ("birgunj", "Birgunj", "madhesh", 27.0104, 84.8770, "birgunj parsa"),
     ("rajbiraj", "Rajbiraj", "madhesh", 26.5397, 86.7500, "rajbiraj saptari"),
     ("lahan", "Lahan", "madhesh", 26.7200, 86.4800, "lahan siraha"),
@@ -552,6 +559,7 @@ CITIES = [
     ("dhangadhi", "Dhangadhi", "sudurpashchim", 28.6833, 80.6000, "dhangadhi kailali"),
     ("mahendranagar", "Mahendranagar", "sudurpashchim", 28.9640, 80.1830, "mahendranagar kanchanpur bhimdatta"),
     ("dadeldhura", "Dadeldhura", "sudurpashchim", 29.3000, 80.5833, "dadeldhura"),
+    ("dipayal", "Dipayal (Doti)", "sudurpashchim", 29.2600, 80.9400, "dipayal silgadhi doti"),
 ]
 VALLEY = {"kathmandu", "lalitpur", "bhaktapur"}
 ACROSS_WORDS = ("across nepal", "anywhere in nepal", "your college", "your campus", "district chapters", "one scheme per province")
@@ -774,7 +782,7 @@ def build_home():
 </div></section>
 
 <section class="section cat-index-sec"><div class="wrap">
-  <div class="section-head"><div><h2>Eight ways in</h2><p>From your first CTF to a fully funded master's degree. The number is what's open or coming up right now.</p></div></div>
+  <div class="section-head"><div><h2>Nine ways in</h2><p>From your first CTF to a fully funded master's degree. The number is what's open or coming up right now.</p></div></div>
   <ol class="cat-index">{tiles}</ol>
 </div></section>
 
@@ -836,7 +844,7 @@ def build_home():
            "email": SITE["email"], "slogan": SITE["tagline"], "sameAs": [s[1] for s in SITE["social"]]}
     site = {"@context": "https://schema.org", "@type": "WebSite", "name": "SWABUD", "url": SITE["url"]}
     return page("index.html", "SWABUD: Verified tech opportunities for students in Nepal",
-                "Find verified hackathons, CTFs, fellowships, scholarships, tech events, free courses and volunteering for students in Nepal, checked against official sources.",
+                "Find verified hackathons, CTFs, internships, jobs, scholarships, tech events, free courses and volunteering for students in Nepal, checked against official sources.",
                 body, "", "", [org, site], scripts=("demand.js",))
 
 def featured_opps(n=6):
@@ -1758,7 +1766,7 @@ def build_submit():
       <li>Your submission is saved to your profile and arrives at {SITE['email']}.</li><li>We check it against the official link and may email you with questions.</li><li>Once confirmed, it goes live with today's check date and your profile shows it as published.</li></ul></div>
   </aside>
 </div></section>"""
-    return page("submit.html", "Submit an opportunity", "Organizers and students can submit hackathons, CTFs, internships, scholarships, events and programmes to SWABUD for free from their profile.", body, "", page_id="submit")
+    return page("submit.html", "Submit an opportunity", "Organizers and students can submit hackathons, CTFs, internships, jobs, scholarships, events and programmes to SWABUD for free from their profile.", body, "", page_id="submit")
 
 # ---------------------------------------------------------------- accounts
 def auth_side():
@@ -2152,7 +2160,7 @@ def build_about():
               ("Community", "Students, clubs, colleges and organizers help each other, and credit is always given."),
               ("Growth", "Small steps and honest progress. No promises of jobs, visas or results.")]
     vals = "".join(f'<div class="value"><h3>{e(t)}</h3><p>{e(p)}</p></div>' for t, p in values)
-    does = [("search", "Finds opportunities", "We watch official platforms, college notices, community pages and organizer announcements for hackathons, CTFs, fellowships, scholarships, events, courses, volunteering and student programmes."),
+    does = [("search", "Finds opportunities", "We watch official platforms, college notices, community pages and organizer announcements for hackathons, CTFs, internships, jobs, fellowships, scholarships, events, courses, volunteering and student programmes."),
             ("check", "Checks them at the source", "A post is only a lead. A listing goes live after we confirm the organizer, eligibility, dates, format, cost and the real application link on the official page."),
             ("clock", "Keeps them up to date", "Statuses and countdowns switch by themselves in Nepal time: Opens in, Open, Closing soon, Happening now and Closed. We recheck open listings every week."),
             ("list", "Helps you apply", "Members save opportunities, track each application from Saved to Accepted, keep a checklist and notes, and get a heads-up before deadlines."),
@@ -2274,7 +2282,7 @@ def build_about():
   <p class="ab-lead">Still curious? Write to <a href="mailto:{SITE['email']}">{SITE['email']}</a> or use the <a href="contact.html">contact form</a>.</p></div>
   <div class="faq">{faq}</div>
 </div></section>"""
-    return page("about.html", "About", "About SWABUD: a student tech opportunity platform for Nepal with verified hackathons, CTFs, fellowships, scholarships, events, courses and volunteering, and free member tools to apply.", body, "about.html")
+    return page("about.html", "About", "About SWABUD: a student tech opportunity platform for Nepal with verified hackathons, CTFs, internships, jobs, scholarships, events, courses and volunteering, and free member tools to apply.", body, "about.html")
 
 def build_contact():
     soc = "".join(ext(u, f'{icon(i)}<span><strong>{n}</strong><span>{e(h)}</span></span>', "join-card") for n, u, i, h in SITE["social"])
@@ -2382,7 +2390,7 @@ def build_extras(paths):
     with open(os.path.join(ROOT, "robots.txt"), "w") as f:
         f.write(f"User-agent: *\nAllow: /\nDisallow: /_source/\nDisallow: /supabase/\nDisallow: /admin.html\n\nSitemap: {SITE['url']}/sitemap.xml\n")
     with open(os.path.join(ROOT, "site.webmanifest"), "w") as f:
-        json.dump({"name": "SWABUD", "short_name": "SWABUD", "description": "Verified tech opportunities for students in Nepal",
+        json.dump({"name": "SWABUD", "short_name": "SWABUD", "description": "Verified opportunities, internships and jobs for students in Nepal",
                    "start_url": "/", "display": "standalone", "background_color": "#101C30", "theme_color": "#101C30",
                    "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
                              {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"},

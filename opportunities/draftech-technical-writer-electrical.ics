@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:draftech-technical-writer-electrical-deadline@swabud.tech
+DTSTAMP:20270101T000000Z
+DTSTART;VALUE=DATE:20270105
+DTEND;VALUE=DATE:20270106
+SUMMARY:Deadline: Technical Writer\, Electrical and Electronics (5 vacancies)
+DESCRIPTION:Write technical content on electrical and electronics engineering. Five openings\, and final-year students can apply. Details: https://swabud.tech/opportunities/draftech-technical-writer-electrical.html
+URL:https://swabud.tech/opportunities/draftech-technical-writer-electrical.html
+END:VEVENT
+END:VCALENDAR

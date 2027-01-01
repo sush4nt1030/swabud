@@ -35,7 +35,7 @@ grant execute on function public.is_admin() to anon, authenticated;
 create table if not exists public.opportunities (
   slug          text primary key check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) <= 100),
   title         text not null check (char_length(title) between 3 and 140),
-  category      text not null check (category in ('hackathons', 'ctf', 'internships', 'scholarships', 'events', 'courses', 'volunteering', 'programs')),
+  category      text not null check (category in ('hackathons', 'ctf', 'internships', 'jobs', 'scholarships', 'events', 'courses', 'volunteering', 'programs')),
   organizer     text not null default '' check (char_length(organizer) <= 160),
   summary       text not null default '' check (char_length(summary) <= 1200),
   who           text not null default '' check (char_length(who) <= 800),

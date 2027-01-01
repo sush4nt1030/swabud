@@ -12,7 +12,7 @@
   DATA.forEach(function (o) { BY[o.s] = o; });
   var STAGES = [["saved", "Saved"], ["preparing", "Preparing"], ["applied", "Applied"], ["accepted", "Accepted"], ["rejected", "Not selected"]];
   var STAGE_LABEL = {}; STAGES.forEach(function (s) { STAGE_LABEL[s[0]] = s[1]; });
-  var CAT_LABEL = { hackathons: "Hackathons", ctf: "CTFs", internships: "Fellowships", scholarships: "Scholarships", events: "Events", courses: "Courses", volunteering: "Volunteering", programs: "Programs" };
+  var CAT_LABEL = { hackathons: "Hackathons", ctf: "CTFs", internships: "Internships", jobs: "Jobs", scholarships: "Scholarships", events: "Events", courses: "Courses", volunteering: "Volunteering", programs: "Programs" };
   var REGION_LABEL = { nepal: "In Nepal", online: "Online", abroad: "Abroad" };
   var SUB_STATUS = { pending: ["In review", "upcoming"], published: ["Published", "open"], declined: ["Not listed", "closed"] };
 

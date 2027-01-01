@@ -247,7 +247,7 @@
   }
 
   /* ---------- captions ---------- */
-  var TAGS = { hackathons: "#Hackathon", ctf: "#CTF #CyberSecurity", internships: "#Internship #Fellowship", scholarships: "#Scholarship #StudyAbroad",
+  var TAGS = { hackathons: "#Hackathon", ctf: "#CTF #CyberSecurity", internships: "#Internship #Fellowship", jobs: "#Jobs #Vacancy #NepalJobs", scholarships: "#Scholarship #StudyAbroad",
     events: "#TechEvents", courses: "#FreeCourses #Learning", volunteering: "#Volunteering", programs: "#StudentPrograms" };
   function captionListing(o) {
     var cd = countdownParts(o), lines = [o.t, "By " + o.o, ""];

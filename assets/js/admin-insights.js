@@ -8,7 +8,7 @@
   var SW = window.SWABUD || {}, A = SW.auth;
   if (!A || !document.getElementById("admin-app")) return;
   var K = function () { return SW.adminKit; };
-  var CAT = { hackathons: "Hackathons", ctf: "CTFs", internships: "Fellowships", scholarships: "Scholarships", events: "Events", courses: "Courses", volunteering: "Volunteering", programs: "Programs" };
+  var CAT = { hackathons: "Hackathons", ctf: "CTFs", internships: "Internships", jobs: "Jobs", scholarships: "Scholarships", events: "Events", courses: "Courses", volunteering: "Volunteering", programs: "Programs" };
   var PROV = { koshi: "Koshi", madhesh: "Madhesh", bagmati: "Bagmati", gandaki: "Gandaki", lumbini: "Lumbini", karnali: "Karnali", sudurpashchim: "Sudurpashchim" };
   var STAGE = { saved: "Saved", preparing: "Preparing", applied: "Applied", accepted: "Accepted", rejected: "Not selected" };
   var RESULT = { participated: "Took part", finalist: "Finalist", winner: "Winner", selected: "Selected", completed: "Completed", volunteered: "Volunteered", organized: "Organized" };

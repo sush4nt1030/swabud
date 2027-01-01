@@ -17,15 +17,15 @@
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   var CATS = {
-    hackathons: ["Hackathon", "code"], ctf: ["CTF", "terminal"], internships: ["Fellowship or internship", "briefcase"],
+    hackathons: ["Hackathon", "code"], ctf: ["CTF", "terminal"], internships: ["Fellowship or internship", "briefcase"], jobs: ["Job or traineeship", "idcard"],
     scholarships: ["Scholarship", "gift"], events: ["Event", "mic"], courses: ["Course", "book"],
     volunteering: ["Volunteering", "heart"], programs: ["Programme", "users"], other: ["Other", "spark"]
   };
-  var CAT_ORDER = ["hackathons", "ctf", "scholarships", "internships", "programs", "courses", "events", "volunteering", "other"];
+  var CAT_ORDER = ["hackathons", "ctf", "scholarships", "internships", "jobs", "programs", "courses", "events", "volunteering", "other"];
   var RESULTS = { participated: "Took part", finalist: "Finalist", winner: "Winner", selected: "Selected", completed: "Completed", volunteered: "Volunteered", organized: "Organized" };
   var RESULT_FOR = {
     hackathons: ["participated", "finalist", "winner", "organized", "volunteered"], ctf: ["participated", "finalist", "winner", "organized"],
-    scholarships: ["selected", "completed"], internships: ["selected", "completed"], programs: ["selected", "completed", "participated"],
+    scholarships: ["selected", "completed"], internships: ["selected", "completed"], jobs: ["selected", "completed"], programs: ["selected", "completed", "participated"],
     courses: ["completed"], events: ["participated", "organized", "volunteered", "winner"], volunteering: ["volunteered", "organized"],
     other: ["participated", "completed", "selected", "finalist", "winner", "volunteered", "organized"]
   };
@@ -564,7 +564,7 @@
         var o = BY[s.getAttribute("data-pp-suggest")], row = SAVED.filter(function (r) { return r.slug === o.s; })[0];
         var date = o.en || o.st || o.dl || "";
         PREFILL = { title: o.t, slug: o.s, category: CATS[o.c] ? o.c : "other", organizer: o.o || "", happened_on: date && date <= todayISO() ? date : "",
-          result: row && row.status === "accepted" && /scholarships|internships|programs/.test(o.c) ? "selected" : "" };
+          result: row && row.status === "accepted" && /scholarships|internships|jobs|programs/.test(o.c) ? "selected" : "" };
         render();
         var f = $("#pp-add"); f.scrollIntoView({ behavior: "smooth", block: "center" }); f.elements.result.focus();
         return;

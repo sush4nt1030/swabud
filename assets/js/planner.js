@@ -57,6 +57,17 @@
       ["Deadline", "Keep the confirmation email.", "end"],
       ["Prepare for interviews", "Practise a one-minute intro and walk through a project you built.", "after:3"]
     ],
+    jobs: [
+      ["Read the notice and eligibility in full", "Check age limits, degree, experience and the exact documents they ask for.", 0],
+      ["Gather your documents", "Citizenship, transcripts, character certificate and photos, scanned clearly.", 0.15],
+      ["Update your CV", "One page, your degree and projects first, with contact details that work.", 0.3],
+      ["Write a short cover letter", "Say why this role and show one real example of your work.", 0.45],
+      ["Prepare for the exam or test", "Use the syllabus or past papers if the notice names a written exam.", 0.6],
+      ["Final check", "Names, dates, file names and the fee receipt, if there is one.", 0.85],
+      ["Submit your application", "Only through the official portal or email in the notice.", "submit"],
+      ["Deadline", "Keep the confirmation and any voucher.", "end"],
+      ["Prepare for the interview", "Practise a one-minute intro and questions about the organisation.", "after:5"]
+    ],
     events: [
       ["Check the agenda and speakers", "Pick the sessions you don't want to miss.", 0],
       ["Register or get your ticket", "Only through the official page.", 0.2],

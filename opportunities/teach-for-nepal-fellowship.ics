@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SWABUD//swabud.tech//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:teach-for-nepal-fellowship-deadline@swabud.tech
+DTSTAMP:20270101T000000Z
+DTSTART;VALUE=DATE:20270108
+DTEND;VALUE=DATE:20270109
+SUMMARY:Deadline: Teach For Nepal Fellowship
+DESCRIPTION:A two-year\, full-time paid fellowship where graduates and young professionals teach in public schools to improve students' learning and opportunities. Details: https://swabud.tech/opportunities/teach-for-nepal-fellowship.html
+URL:https://swabud.tech/opportunities/teach-for-nepal-fellowship.html
+END:VEVENT
+END:VCALENDAR
