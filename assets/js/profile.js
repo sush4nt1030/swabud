@@ -39,6 +39,12 @@
       if (on && focus) t.focus();
     });
     each("[data-panel]", function (p) { p.hidden = p.getAttribute("data-panel") !== name; });
+    each("[data-bar-tab]", function (b) { if (b.getAttribute("data-bar-tab") === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    /* app tabs at the bottom: Saved while the tracker is open, Me otherwise */
+    each(".tabbar [data-tab-key]", function (t) {
+      var k = t.getAttribute("data-tab-key"), on = name === "saved" ? k === "saved" : k === "me";
+      if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+    });
     try { history.replaceState(null, "", "#" + name); } catch (e) { /* ignore */ }
   }
   each("[data-tab]", function (t) {
@@ -56,6 +62,7 @@
     showTab(l.getAttribute("data-tab-link"));
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+  window.addEventListener("hashchange", function () { var h = hashTab(); if (h) { showTab(h); window.scrollTo(0, 0); } });
   function hashTab() {
     var h = (location.hash || "").replace("#", "");
     return TABS.indexOf(h) !== -1 ? h : "";

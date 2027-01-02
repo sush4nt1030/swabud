@@ -48,6 +48,11 @@ FONTS = "https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&fami
 
 # ---------------------------------------------------------------- icons
 ICONS = {
+    "back": '<path d="M15 5l-7 7 7 7"/>',
+    "chev": '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
+    "home": '<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/>',
+    "sliders": '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    "grid": '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
     "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     "calendar": '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     "pin": '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
@@ -264,7 +269,11 @@ def head(title, desc, path, pre, jsonld=None, noindex=False, page_id=""):
 <meta name="swabud-built" content="{NOW.isoformat(timespec='seconds')}">
 <meta name="description" content="{e(desc)}">
 {robots}<link rel="canonical" href="{e(url)}">
-<meta name="theme-color" content="#101C30">
+<meta name="theme-color" content="#050816">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SWABUD">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SWABUD">
 <meta property="og:title" content="{e(full)}">
@@ -288,7 +297,62 @@ def head(title, desc, path, pre, jsonld=None, noindex=False, page_id=""):
 <body{f' data-page="{page_id}"' if page_id else ''}>
 """
 
-def header(active, pre):
+# ---------------------------------------------------------------- phone app shell
+# On phones (760px and narrower) every page is an app screen: a top app bar and five tabs at the bottom,
+# instead of the website header, menu and footer. Desktop keeps the website.
+APP_ROOT = {"index.html": "", "opportunities.html": "Explore", "tools.html": "Tools", "more.html": "Menu", "saved.html": "Saved", "profile.html": "Me"}
+APP_TITLE = {"check.html": "Scam checker", "quote.html": "Quote checker", "demand.html": "Opportunity map", "poster.html": "Poster maker",
+             "passport.html": "Passport", "calendar.html": "Calendar", "ended.html": "Ended", "sources.html": "Sources", "learn.html": "Learn",
+             "career.html": "Career guides", "submit.html": "Submit a listing", "join.html": "Join SWABUD", "about.html": "About",
+             "contact.html": "Contact", "editorial-policy.html": "How we verify", "privacy.html": "Privacy", "terms.html": "Terms",
+             "login.html": "Sign in", "signup.html": "Create account", "forgot-password.html": "Reset password", "404.html": "Not found", "offline.html": "Offline", "listing.html": "Opportunity"}
+TOOL_PAGES = ("check.html", "quote.html", "demand.html", "poster.html", "learn.html", "career.html", "sources.html")
+EXPLORE_PAGES = ("ended.html", "calendar.html", "listing.html")
+TAB_OF = {"index.html": "home", "opportunities.html": "explore", "saved.html": "saved", "tools.html": "tools", "more.html": "me", "profile.html": "me",
+          "passport.html": "me", "login.html": "me", "signup.html": "me", "forgot-password.html": "me", **{p: "tools" for p in TOOL_PAGES}, **{p: "explore" for p in EXPLORE_PAGES}}
+
+def app_parent(path):
+    if path.startswith("opportunities/") or path in EXPLORE_PAGES: return "opportunities.html"
+    if path in TOOL_PAGES: return "tools.html"
+    if path == "forgot-password.html": return "login.html"
+    return "more.html"
+
+def tabbar(path, pre):
+    """The five app tabs. Saved and Me lead to the dashboard for members, and to sign-in screens for visitors."""
+    cur = TAB_OF.get(path, "explore" if path.startswith("opportunities/") else "")
+    tabs = [("home", "index.html", "home", "Home", ""), ("explore", "opportunities.html", "compass", "Explore", ""),
+            ("saved", "profile.html#saved", "bookmark", "Saved", " data-auth-in"), ("saved", "saved.html", "bookmark", "Saved", " data-auth-out"),
+            ("tools", "tools.html", "grid", "Tools", ""),
+            ("me", "profile.html#overview", "user", "Me", " data-auth-in"), ("me", "more.html", "user", "Me", " data-auth-out")]
+    on = ' aria-current="page"'
+    avatar = '<span class="tab-avatar" data-avatar></span>'
+    items = "".join(f'<a class="tab" href="{pre}{h}" data-tab-key="{k}"{w}{on if k == cur else ""}>{avatar if k == "me" and w == " data-auth-in" else icon(i)}<span>{t}</span></a>'
+                    for k, h, i, t, w in tabs)
+    return f'<nav class="tabbar" aria-label="App sections">{items}</nav>'
+
+def appbar(path, pre, title, o=None):
+    """The top bar of an app screen: the logo on Home, a large title on the other tabs, a back button and title elsewhere."""
+    root = path in APP_ROOT
+    if path == "index.html":
+        lead = f'<a class="ab-logo" href="{pre}index.html" aria-label="SWABUD home"><img class="logo-on-dark" src="{pre}assets/img/logo-wordmark-white.svg" alt="SWABUD" width="118" height="18"><img class="logo-on-light" src="{pre}assets/img/logo-wordmark.svg" alt="SWABUD" width="118" height="18"></a>'
+    elif root:
+        lead = f'<span class="ab-large">{e(APP_ROOT[path])}</span>'
+    else:
+        lead = (f'<a class="ab-back" href="{pre}{app_parent(path)}" data-back aria-label="Back">{icon("back")}</a>'
+                f'<span class="ab-title" data-ab-title>{e(CAT[o["category"]][2] if o else APP_TITLE.get(path, title))}</span>')
+    if o:
+        acts = (f'<button class="ab-act" type="button" data-share data-share-url="{e(canonical(o))}" data-share-title="{e(o["title"])}" aria-label="Share">{icon("share")}</button>'
+                + save_btn(o, "ab-act save-btn"))
+    else:
+        acts = f'<a class="ab-act" href="{pre}opportunities.html?search" aria-label="Search opportunities">{icon("search")}</a>' if path in ("index.html", "tools.html", "more.html") else ""
+        if root and path != "profile.html":
+            acts += (f'<a class="ab-me" href="{pre}profile.html" data-auth-in aria-label="My dashboard"><span class="avatar" data-avatar></span></a>'
+                     f'<a class="ab-signin" href="{pre}login.html" data-auth-out>Sign in</a>')
+        if path == "profile.html":
+            acts += f'<a class="ab-act" href="{pre}more.html" aria-label="Menu">{icon("menu")}</a>'
+    return f'<header class="appbar{" is-root" if root else ""}" data-path="{e(path)}">{lead}<div class="ab-actions">{acts}</div></header>'
+
+def header(active, pre, path="", title="", o=None):
     cur = ' aria-current="page"'
     links = "".join(f'<li{WHO_CLASS[w]}><a href="{pre}{h}"{cur if h == active else ""}>{t}</a></li>' for h, t, w in NAV)
     return f"""{sprite()}
@@ -302,6 +366,7 @@ def header(active, pre):
       <ul class="nav-links">{links}</ul>
       <div class="nav-menu-auth" data-auth-out><a class="btn btn-lime btn-block" href="{pre}login.html">{icon("user")}Sign in or create an account</a></div>
       <div class="nav-menu-auth" data-auth-in><a class="btn btn-navy btn-block" href="{pre}profile.html">{icon("compass")}Open my dashboard</a></div>
+      <div class="nav-menu-auth" data-install hidden><button class="btn btn-ghost btn-block" type="button" data-install-btn>{icon("download")}Install the SWABUD app</button></div>
     </nav>
     <div class="nav-tools">
       <a class="icon-btn nav-saved" href="{pre}profile.html#saved" data-auth-in aria-label="Saved opportunities and tracker">{icon("bookmark")}<span class="count" data-saved-count hidden>0</span></a>
@@ -312,6 +377,8 @@ def header(active, pre):
     </div>
   </div>
 </header>
+{appbar(path, pre, title, o)}
+{"" if o else tabbar(path, pre)}
 """
 
 def footer(pre):
@@ -401,9 +468,9 @@ def security_meta(html):
     return (f'<meta http-equiv="Content-Security-Policy" content="{CSP.format(hashes=hashes)}">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n')
 
-def page(path, title, desc, body, active="", pre="", jsonld=None, noindex=False, page_id="", scripts=()):
+def page(path, title, desc, body, active="", pre="", jsonld=None, noindex=False, page_id="", scripts=(), opp=None):
     extra = "".join(f'<script src="{pre}assets/js/{s}?v={VER}" defer></script>\n' for s in scripts)
-    html = (head(title, desc, path, pre, jsonld, noindex, page_id) + header(active, pre) + f'<main id="main">{body}</main>'
+    html = (head(title, desc, path, pre, jsonld, noindex, page_id) + header(active, pre, path, title, opp) + f'<main id="main">{body}</main>'
             + footer(pre).replace("{extra_js}", extra))
     html = html.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n' + security_meta(html), 1)
     out = os.path.join(ROOT, path)
@@ -412,13 +479,14 @@ def page(path, title, desc, body, active="", pre="", jsonld=None, noindex=False,
         f.write(html)
     return path
 
-def app_page(path, title, desc, kind, nav, body, page_id, scripts=()):
+def app_page(path, title, desc, kind, nav, body, page_id, scripts=(), phone=""):
     """Dashboards (profile.html, admin.html): their own app layout with a sidebar and a top bar,
     without the public site's header and footer. Same scripts as every other page."""
     label = {"student": "Dashboard", "admin": "Admin"}[kind]
     extra = "".join(f'<script src="assets/js/{s}?v={VER}" defer></script>\n' for s in scripts)
     html = head(title, desc, path, "", None, True, page_id) + f"""{sprite()}
 <a class="skip-link" href="#main">Skip to content</a>
+{phone}
 <div class="app" data-app="{kind}">
   <aside class="app-side" id="app-side" aria-label="{label} menu">
     <div class="app-brand">
@@ -447,6 +515,7 @@ def app_page(path, title, desc, kind, nav, body, page_id, scripts=()):
     <main id="main" class="app-content">{body}</main>
   </div>
 </div>
+{tabbar(path, "") if phone else ""}
 <script src="assets/js/main.js?v={VER}" defer></script>
 <script src="assets/js/nepali-date.js?v={VER}" defer></script>
 <script src="assets/js/auth.js?v={VER}" defer></script>
@@ -607,6 +676,9 @@ def pay(o):
     if any(w in t for w in ("stipend", "paid", "allowance", "salary")): return "Paid"
     return ""
 
+def cat_ic(cid):
+    return f'<span class="cat-ic">{icon(CAT[cid][4])}</span>'
+
 def card(o, pre):
     c = CAT[o["category"]]
     search = " ".join([o["title"], o["organizer"], o["summary"], c[1], o["location"], o["mode"], REGIONS[o["region"]]]).lower()
@@ -619,7 +691,7 @@ def card(o, pre):
     pay_label = pay(o)
     paid = f'<span class="tag tag-free">{pay_label}</span>' if pay_label == "Paid" else (f'<span class="tag">{pay_label}</span>' if pay_label else "")
     return f"""<article class="opp-card" {data_attrs(o)} data-slug="{o['slug']}" data-cat="{o['category']}" data-mode="{mode_key(o['mode'])}" data-region="{o['region']}" data-free="{'1' if o['free'] else '0'}" data-place="{' '.join(sorted(toks))}" data-paid="{'1' if pay_label == 'Paid' else '0'}" data-level="{e(o['level'])}" data-title="{e(o['title'].lower())}" data-verified="{o['verified']}" data-search="{e(search)}">
-  <div class="opp-top"><span class="opp-cat">{e(c[2])}</span>{pill(o)}</div>
+  <div class="opp-top"><span class="opp-cat">{cat_ic(o['category'])}<span>{e(c[2])}</span></span>{pill(o)}</div>
   <h3><a href="{pre}opportunities/{o['slug']}.html">{e(o['title'])}</a></h3>
   <p class="opp-org">{e(o['organizer'])}</p>
   <ul class="facts">
@@ -700,7 +772,7 @@ def board_row(o):
     return f"""<li class="ob-row" {data_attrs(o)} data-slug="{o['slug']}" data-cat="{o['category']}">
   {when}
   <div class="ob-main">
-    <p class="ob-cat">{e(c[2])}</p>
+    <p class="ob-cat">{cat_ic(o['category'])}{e(c[2])}</p>
     <h3><a href="opportunities/{o['slug']}.html">{e(o['title'])}</a></h3>
     <p class="ob-meta"><span>{e(o['organizer'])}</span><span>{icon("pin")}{e(where)}</span><span>{icon("coin")}{e(cost)}</span></p>
   </div>
@@ -716,13 +788,121 @@ def hero_card(o):
     d_, h_ = max(0, left.days), max(0, left.seconds // 3600)
     m_ = max(0, (left.seconds % 3600) // 60)
     units = "".join(f'<span><b data-u="{k}">{v:02d}</b><small>{lbl}</small></span>' for k, v, lbl in (("d", d_, "days"), ("h", h_, "hrs"), ("m", m_, "min")))
-    return f"""<li class="hero-card" {data_attrs(o)}>
-  <span class="hc-tag">{e(CAT[o['category']][2])}<span>{e(short_where(o))}</span></span>
+    return f"""<li class="hero-card" {data_attrs(o)} data-cat="{o['category']}">
+  <span class="hc-tag">{cat_ic(o['category'])}{e(CAT[o['category']][2])}<span>{e(short_where(o))}</span></span>
   <h3><a href="opportunities/{o['slug']}.html">{e(o['title'])}</a></h3>
   <p class="hc-org">{e(o['organizer'])}</p>
   <span class="hc-units" data-hc-units>{units}</span>
   <span class="hc-when"><i aria-hidden="true"></i><span data-hc-when>{LABELS.get(s_, s_)}, {e(verb).lower()} {x.day} {x.strftime('%b')}</span></span>
 </li>"""
+
+# ---------------------------------------------------------------- phone app screens
+def ac_card(o):
+    """A card in a sideways-scrolling row on the app Home screen."""
+    cd = countdown(o)
+    return f"""<li class="ac-card" {data_attrs(o)} data-cat="{o['category']}">
+  <span class="ac-top">{cat_ic(o['category'])}<span class="ac-cat">{e(CAT[o['category']][2])}</span></span>
+  <h3><a href="opportunities/{o['slug']}.html">{e(o['title'])}</a></h3>
+  <p class="ac-org">{e(o['organizer'])}</p>
+  <p class="ac-where">{icon("pin")}<span>{e(short_where(o))}</span></p>
+  <p class="ac-when">{pill(o)}<span class="countdown" data-countdown{'' if cd else ' hidden'}>{cd}</span></p>
+</li>"""
+
+def ar_row(o):
+    """A row in a list on the app Home screen."""
+    cd = countdown(o)
+    return f"""<li class="ar-row" {data_attrs(o)} data-cat="{o['category']}">
+  {cat_ic(o['category'])}
+  <span class="ar-main"><a href="opportunities/{o['slug']}.html">{e(o['title'])}</a><small>{e(o['organizer'])} · {e(short_where(o))}</small></span>
+  <span class="ar-side">{pill(o)}<span class="countdown" data-countdown{'' if cd else ' hidden'}>{cd}</span></span>
+</li>"""
+
+def app_home(live, st):
+    dated = [o for o in live if phase(o)[1]]
+    deadlines = sorted([o for o in dated if phase(o)[0] in ("closing", "open") and phase(o)[2] == "Closes"], key=lambda o: phase(o)[1])[:10]
+    happening = sorted([o for o in dated if phase(o)[0] in ("live", "upcoming")], key=lambda o: phase(o)[1])[:10]
+    fresh = sorted([o for o in live if o["verified"]], key=lambda o: (o["verified"], o["title"]), reverse=True)[:6]
+    cats = "".join(f'<a href="opportunities.html#{cid}" data-cat="{cid}"><span class="cat-ic">{icon(ic)}</span><span>{e(short)}</span></a>' for cid, label, short, desc, ic in CATS)
+    near = [("valley", "Kathmandu valley"), ("outside", "Outside the valley"), ("anywhere", "Online or anywhere")] + [(k, n) for k, n in PROVINCES]
+    tok = [place(o)[0] for o in live]
+    near_html = "".join(f'<a class="ah-place" href="opportunities.html?place={k}"><span>{e(n)}</span><b>{sum(1 for t in tok if k in t)}</b></a>' for k, n in near)
+    tools = [("check.html", "shield", "Is it real?", "Scam checker"), ("quote.html", "coin", "Fair price?", "Quote checker"),
+             ("demand.html", "pin", "Nepal map", "By province"), ("passport.html", "trophy", "Passport", "Your record")]
+    tools_html = "".join(f'<a class="ah-tool" href="{h}"><span class="tool-ic">{icon(i)}</span><strong>{t}</strong><small>{d_}</small></a>' for h, i, t, d_ in tools)
+    def sec(title, more_href, more, inner, cls=""):
+        link = f'<a href="{more_href}">{more}</a>' if more_href else ""
+        return f'<section class="ah-sec {cls}"><div class="ah-head"><h2>{title}</h2>{link}</div>{inner}</section>'
+    return f"""<div class="app-home">
+  <div class="ah-hello">
+    <p class="ah-greet"><span data-auth-in>Namaste, <span data-user-name>friend</span></span><span data-auth-out>Namaste</span></p>
+    <h1 class="ah-title">Find your next opportunity</h1>
+    <p class="ah-sub"><b data-board-count="open">{st['open']}</b> open now, <b data-board-count="upcoming">{st['upcoming']}</b> coming up, all checked at the source</p>
+  </div>
+  <a class="ah-search" href="opportunities.html?search">{icon("search")}<span>Search internships, jobs, CTFs</span></a>
+  <nav class="ah-cats" aria-label="Categories">{cats}</nav>
+  {sec("Next deadlines", "opportunities.html#open", "See all", f'<ol class="ah-rail">{"".join(ac_card(o) for o in deadlines)}</ol>')}
+  {sec("Happening now and coming up", "opportunities.html#upcoming", "See all", f'<ol class="ah-rail">{"".join(ac_card(o) for o in happening)}</ol>') if happening else ""}
+  <div class="ah-join" data-auth-out>
+    <span class="ah-join-ic">{icon("bookmark")}</span>
+    <p><strong>Save, track and get reminders</strong><span>A free account keeps every deadline you care about in one place.</span></p>
+    <a class="btn btn-lime btn-sm" href="signup.html">Join free</a>
+  </div>
+  {sec("Near you", "demand.html", "Map", f'<div class="ah-places">{near_html}</div>')}
+  {sec("Recently verified", "opportunities.html", "See all", f'<ol class="ah-list">{"".join(ar_row(o) for o in fresh)}</ol>')}
+  {sec("Student tools", "tools.html", "All tools", f'<div class="ah-tools">{tools_html}</div>')}
+</div>
+"""
+
+def build_more():
+    """The Menu screen (the Me tab for visitors): account, every page of the site, settings."""
+    lock = LOCK_TAG
+    def row(h, ic, t, sub="", extra="", who=""):
+        small = f"<small>{sub}</small>" if sub else ""
+        return f'<li{who}><a class="menu-row" href="{h}"><span class="menu-ic">{icon(ic)}</span><span class="menu-t"><strong>{t}</strong>{small}</span>{extra}{icon("chev")}</a></li>'
+    groups = [
+        ("Explore", [row("opportunities.html", "compass", "All opportunities", "Search and filter every listing"),
+                     row("calendar.html", "calendar", "Deadline calendar", extra=lock), row("ended.html", "clock", "Ended opportunities"),
+                     row("sources.html", "globe", "Opportunity sources", extra=lock), row("learn.html", "book", "Learn for free", extra=lock),
+                     row("career.html", "idcard", "Career guides", extra=lock)]),
+        ("Student tools", [row("check.html", "shield", "Is it real?", "Check an offer or a message for scam signs"),
+                           row("quote.html", "coin", "Am I being overcharged?", "Check a consultancy bill against official fees"),
+                           row("demand.html", "pin", "Nepal opportunity map", "What's open in every province"),
+                           row("poster.html", "list", "Notice-board poster", "Print open opportunities for your college"),
+                           row("passport.html", "trophy", "SWABUD Passport", "One link for everything you've done")]),
+        ("Your account", [row("profile.html", "compass", "My dashboard", who=" data-auth-in"), row("profile.html#saved", "bookmark", "Saved and tracker", who=" data-auth-in"),
+                          row("submit.html", "send", "Submit an opportunity", "Free for organizers and students"),
+                          row("index.html#alerts", "mail", "Weekly email alerts")]),
+        ("SWABUD", [row("about.html", "heart", "About SWABUD"), row("editorial-policy.html", "check", "How we verify listings"),
+                    row("join.html", "users", "Join the team"), row("contact.html", "mail", "Contact us", SITE["email"])]),
+        ("Legal", [row("privacy.html", "lock", "Privacy policy"), row("terms.html", "list", "Terms of use"), row("feed.xml", "rss", "RSS feed")]),
+    ]
+    lists = "".join(f'<h2 class="menu-h">{g}</h2><ul class="menu-list">{"".join(rows)}</ul>' for g, rows in groups)
+    soc = "".join(ext(u, icon(i) + f'<span class="visually-hidden">{n}</span>') for n, u, i, _ in SITE["social"])
+    body = page_head("Menu", "Menu", "", [("index.html", "Home"), ("", "Menu")]) + f"""
+<section class="section more-sec"><div class="wrap more-wrap">
+  <div class="me-card" data-auth-out>
+    <img class="me-logo" src="assets/img/icon-192.png" alt="" width="56" height="56">
+    <h2>Your free SWABUD account</h2>
+    <p>Save listings, track every application and get a heads-up before deadlines close.</p>
+    <div class="me-actions"><a class="btn btn-lime" href="signup.html">Create a free account</a><a class="btn btn-ghost" href="login.html">Sign in</a></div>
+  </div>
+  <a class="me-card me-user" href="profile.html" data-auth-in>
+    <span class="avatar" data-avatar></span>
+    <span class="me-user-t"><strong data-user-name>Your account</strong><small>Open my dashboard</small></span>{icon("chev")}
+  </a>
+  {lists}
+  <h2 class="menu-h">Settings</h2>
+  <ul class="menu-list">
+    <li><button class="menu-row" type="button" data-theme-switch><span class="menu-ic"><span class="i-moon">{icon("moon")}</span><span class="i-sun">{icon("sun")}</span></span><span class="menu-t"><strong>Dark mode</strong></span><span class="switch" aria-hidden="true"></span></button></li>
+    <li data-install hidden><button class="menu-row" type="button" data-install-btn><span class="menu-ic">{icon("download")}</span><span class="menu-t"><strong>Install the SWABUD app</strong><small>Add it to your home screen</small></span>{icon("chev")}</button></li>
+    <li data-auth-in><button class="menu-row menu-out" type="button" data-signout><span class="menu-ic">{icon("logout")}</span><span class="menu-t"><strong>Sign out</strong></span></button></li>
+  </ul>
+  <div class="more-foot">
+    <div class="socials">{soc}</div>
+    <p>SWABUD · Discover. Connect. Grow.<br>Listings updated {fdate(BUILD_DATE.isoformat())}. Always confirm details on the organizer's official site.</p>
+  </div>
+</div></section>"""
+    return page("more.html", "Menu", "Everything on SWABUD: opportunities, student tools, your account, about and contact.", body, "", noindex=True, page_id="more")
 
 def build_home():
     n = counts()
@@ -732,8 +912,8 @@ def build_home():
                    for k, label, _ in BOARD_TABS)
     rows = "".join(board_row(o) for o in live)
     cat_counts = {c[0]: sum(1 for o in live if o["category"] == c[0]) for c in CATS}
-    tiles = "".join(f"""<li><a href="opportunities.html#{cid}">
-  <span class="ci-name">{e(label)}</span><span class="ci-desc">{e(desc)}</span><span class="ci-count">{cat_counts[cid]}</span>
+    tiles = "".join(f"""<li><a href="opportunities.html#{cid}" data-cat="{cid}">
+  <span class="cat-ic">{icon(ic)}</span><span class="ci-name">{e(label)}</span><span class="ci-desc">{e(desc)}</span><span class="ci-count">{cat_counts[cid]}<small> open</small></span>
 </a></li>""" for cid, label, short, desc, ic in CATS)
     perks = [("bookmark", "Save and track", "Save any listing and follow it from Saved to Applied to Accepted."),
              ("clock", "Deadline heads-up", "See what closes this week and what's new since your last visit."),
@@ -744,14 +924,14 @@ def build_home():
     opts_cat = "".join(f'<option value="{c[0]}">{e(c[2])}</option>' for c in CATS)
     upcoming = sorted([o for o in live if phase(o)[1]], key=lambda o: phase(o)[1])[:6]
     hero_cards = "".join(hero_card(o) for o in upcoming[:3])
-    hero_cats = "".join(f'<li><a href="opportunities.html#{c[0]}">{e(c[2])}<span>{cat_counts[c[0]]}</span></a></li>' for c in CATS)
-    body = f"""
+    hero_cats = "".join(f'<li><a href="opportunities.html#{c[0]}" data-cat="{c[0]}">{icon(c[4])}{e(c[2])}<span>{cat_counts[c[0]]}</span></a></li>' for c in CATS)
+    body = app_home(live, st) + f"""
 <section class="navy home-hero">
   <div class="glow-bg" aria-hidden="true"></div>
   <div class="wrap hero-center">
     <p class="hero-badge"><b>Live</b><span><span data-board-count="open">{st['open']}</span> open now, <span data-board-count="upcoming">{st['upcoming']}</span> coming up</span></p>
     <h1 class="hero-title">Every opportunity for students in Nepal. <span class="glow-text">One place.</span></h1>
-    <p class="hero-lead">Hackathons, CTFs, scholarships, fellowships and events, checked at the official source and counting down in Nepal time.</p>
+    <p class="hero-lead">Hackathons, internships, jobs, scholarships and events, checked at the official source and counting down in Nepal time.</p>
     <form class="hero-search" id="hero-search" role="search">
       <label class="visually-hidden" for="hero-q">Search opportunities</label>
       <span class="hero-search-field">{icon("search")}<input id="hero-q" name="q" type="search" placeholder="Try: free CTF, AI hackathon, scholarship" autocomplete="off"></span>
@@ -845,7 +1025,7 @@ def build_home():
     site = {"@context": "https://schema.org", "@type": "WebSite", "name": "SWABUD", "url": SITE["url"]}
     return page("index.html", "SWABUD: Verified tech opportunities for students in Nepal",
                 "Find verified hackathons, CTFs, internships, jobs, scholarships, tech events, free courses and volunteering for students in Nepal, checked against official sources.",
-                body, "", "", [org, site], scripts=("demand.js",))
+                body, "", "", [org, site], page_id="home", scripts=("demand.js",))
 
 def featured_opps(n=6):
     """Home page picks: open listings with a date coming up first, one per category where possible, never closed ones."""
@@ -863,8 +1043,8 @@ def sorted_opps():
     return sorted(OPPS, key=lambda o: (RANK[status_now(o)], key_date(o)[0] or "9999", o["title"]))
 
 def build_directory():
-    chips = '<button class="chip" type="button" data-cat="" aria-pressed="true">All</button>' + "".join(
-        f'<button class="chip" type="button" data-cat="{c[0]}" aria-pressed="false">{e(c[2])}</button>' for c in CATS)
+    chips = f'<button class="chip" type="button" data-cat="" aria-pressed="true">{icon("spark")}<span>All</span></button>' + "".join(
+        f'<button class="chip" type="button" data-cat="{c[0]}" aria-pressed="false">{icon(c[4])}<span>{e(c[2])}</span></button>' for c in CATS)
     live = [o for o in sorted_opps() if status_now(o) != "closed"]
     n_ended = len(OPPS) - len(live)
     cards = "".join(card(o, "") for o in live)
@@ -874,20 +1054,29 @@ def build_directory():
                      [("index.html", "Home"), ("", "Opportunities")]) + f"""
 <section class="section" style="padding-top:2rem"><div class="wrap">
   <div class="filters" role="search">
-    <div class="filter-row">
-      <div class="field field-search"><label for="f-q">Search</label><input class="input" id="f-q" type="search" placeholder="Try: free online CTF for beginners" autocomplete="off"></div>
-      <div class="field members-only"><label for="f-status">Status</label><select class="input" id="f-status"><option value="all">Any status</option><option value="open">Open now</option><option value="closing">Closing soon (7 days)</option><option value="live">Happening now</option><option value="upcoming">Upcoming</option></select></div>
-      <div class="field"><label for="f-place">Join from</label><select class="input" id="f-place"><option value="all">Anywhere in Nepal or online</option><option value="anywhere">Online or across Nepal</option><option value="outside">Outside the Kathmandu valley</option><option value="valley">Kathmandu valley</option>{''.join(f'<option value="{k}">{n} Province</option>' for k, n in PROVINCES)}</select></div>
-      <div class="field members-only"><label for="f-region">Where</label><select class="input" id="f-region"><option value="all">Anywhere</option><option value="nepal">In Nepal</option><option value="online">Online</option><option value="abroad">Abroad</option></select></div>
-      <div class="field members-only"><label for="f-level">Level</label><select class="input" id="f-level"><option value="all">Any level</option>{''.join(f'<option>{e(l)}</option>' for l in levels)}</select></div>
-      <div class="field members-only"><label for="f-sort">Sort by</label><select class="input" id="f-sort"><option value="deadline">Next date</option><option value="verified">Recently verified</option><option value="az">A to Z</option></select></div>
+    <div class="filter-bar">
+      <div class="field field-search"><label class="visually-hidden" for="f-q">Search</label><span class="search-box">{icon("search")}<input class="input" id="f-q" type="search" placeholder="Try: free online CTF for beginners" autocomplete="off" enterkeyhint="search"></span></div>
+      <button class="filter-open" type="button" aria-controls="filter-sheet" aria-expanded="false" data-sheet-open>{icon("sliders")}<span>Filters</span><b class="filter-n" data-filter-n hidden>0</b></button>
     </div>
-    <div class="filter-foot">
-      <div class="field" style="min-width:0"><span class="label">Category</span><div class="chips" role="group" aria-label="Category">{chips}</div></div>
-      <label class="toggle members-only" for="f-free"><input type="checkbox" id="f-free"><span>Free only</span></label>
-      <label class="toggle" for="f-paid"><input type="checkbox" id="f-paid"><span>Paid internships</span></label>
+    <div class="chips chip-row" role="group" aria-label="Category">{chips}</div>
+    <div class="filter-sheet" id="filter-sheet" aria-label="Filters">
+      <div class="sheet-head"><span class="sheet-grab" aria-hidden="true"></span><h2>Filters</h2><button class="icon-btn" type="button" data-sheet-close aria-label="Close filters">{icon("close")}</button></div>
+      <div class="filter-row">
+        <div class="field"><label for="f-place">Join from</label><select class="input" id="f-place"><option value="all">Anywhere in Nepal or online</option><option value="anywhere">Online or across Nepal</option><option value="outside">Outside the Kathmandu valley</option><option value="valley">Kathmandu valley</option>{''.join(f'<option value="{k}">{n} Province</option>' for k, n in PROVINCES)}</select></div>
+        <div class="field members-only"><label for="f-status">Status</label><select class="input" id="f-status"><option value="all">Any status</option><option value="open">Open now</option><option value="closing">Closing soon (7 days)</option><option value="live">Happening now</option><option value="upcoming">Upcoming</option></select></div>
+        <div class="field members-only"><label for="f-region">Where</label><select class="input" id="f-region"><option value="all">Anywhere</option><option value="nepal">In Nepal</option><option value="online">Online</option><option value="abroad">Abroad</option></select></div>
+        <div class="field members-only"><label for="f-level">Level</label><select class="input" id="f-level"><option value="all">Any level</option>{''.join(f'<option>{e(l)}</option>' for l in levels)}</select></div>
+        <div class="field members-only"><label for="f-sort">Sort by</label><select class="input" id="f-sort"><option value="deadline">Next date</option><option value="verified">Recently verified</option><option value="az">A to Z</option></select></div>
+      </div>
+      <div class="filter-toggles">
+        <label class="toggle members-only" for="f-free"><input type="checkbox" id="f-free"><span>Free only</span></label>
+        <label class="toggle" for="f-paid"><input type="checkbox" id="f-paid"><span>Paid internships</span></label>
+        <p class="sheet-note visitors-only">{icon("lock")}<span>Sign in for status, level, cost and sort filters.</span></p>
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-sheet-clear>Clear all</button><button class="btn btn-lime" type="button" data-sheet-close data-sheet-show>Show results</button></div>
     </div>
   </div>
+  <div class="sheet-scrim" data-sheet-close hidden></div>
   <p class="understood" id="f-understood" aria-live="polite" hidden></p>
   <div class="result-bar"><span>Showing <strong id="result-count">{len(live)} opportunities</strong></span><span class="result-tools"><button class="btn btn-ghost btn-sm" type="button" data-post-roundup>{icon("instagram")}Make a deadlines post</button><button class="btn btn-ghost btn-sm" id="f-reset" type="button">Clear filters</button></span></div>
   <div class="card-grid" id="directory">{cards}</div>
@@ -1369,6 +1558,8 @@ def build_detail(o):
         go = f'<a class="btn btn-lime" href="{pre}{o["link"]}">{"Apply on SWABUD" if o["link"].startswith("join") else "More on SWABUD"} {icon("arrow")}</a>'
     else:
         go = ext(o["link"], "Go to the official page " + icon("external"), "btn btn-lime")
+    go_short = (f'<a class="btn btn-lime" href="{pre}{o["link"]}">{"Apply on SWABUD" if o["link"].startswith("join") else "Open"} {icon("arrow")}</a>'
+                if is_internal(o["link"]) else ext(o["link"], "Official page " + icon("external"), "btn btn-lime"))
     cal_links = []
     if o["start"] and d(o["end"] or o["start"]) >= BUILD_DATE:
         cal_links.append(ext(gcal(o, "event"), f'{icon("calendar")}Add event to Google Calendar', "share-link"))
@@ -1461,6 +1652,11 @@ def build_detail(o):
     </div>
   </aside>
 </div></section>
+<div class="action-bar" {data_attrs(o)} role="group" aria-label="Apply">
+  <span class="act-when">{pill(o)}<span class="countdown" data-countdown{'' if countdown(o) else ' hidden'}>{countdown(o)}</span></span>
+  <span class="act-main members-only members-content">{go_short}</span>
+  <a class="btn btn-lime act-main visitors-only" href="{pre}login.html" data-set-next="opportunities/{o['slug']}.html">{icon("lock")}Sign in to apply</a>
+</div>
 <section class="section section-alt"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow">Keep exploring</p><h2>Related opportunities</h2></div><a class="link-arrow" href="{pre}opportunities.html">All opportunities {icon("arrow")}</a></div>
   <div class="card-grid">{rel}</div>
@@ -1477,7 +1673,7 @@ def build_detail(o):
     # part of the page is for members only: tell search engines (paywalled-content markup)
     ld.append({"@context": "https://schema.org", "@type": "WebPage", "name": o["title"], "url": canonical(o), "isAccessibleForFree": False,
                "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".members-content"}})
-    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js", "planner.js", "teams.js"))
+    return page(f"opportunities/{o['slug']}.html", o["title"], o["summary"][:155], body, "opportunities.html", pre, ld, scripts=("postmaker.js", "planner.js", "teams.js"), opp=o)
 
 def build_ics(o):
     def ev(uid, title, s, en, desc):
@@ -2096,7 +2292,10 @@ def build_profile():
   </div>
 </div>
 """
-    return app_page("profile.html", "My dashboard", "Your SWABUD dashboard: saved opportunities, application tracker, learning progress, submissions and settings.", "student", nav, body, "profile", scripts=("data.js", "profile.js", "vendor/qrcode.js", "passport.js"))
+    phone = appbar("profile.html", "", "Me") + '<nav class="app-seg" aria-label="Dashboard sections">' + "".join(
+        f'<button class="app-seg-btn" type="button" data-tab-link="{k}" data-bar-tab="{k}">{t}</button>'
+        for k, t in [("overview", "Overview"), ("saved", "Tracker"), ("passport", "Passport"), ("submit", "Submit"), ("settings", "Settings")]) + "</nav>"
+    return app_page("profile.html", "My dashboard", "Your SWABUD dashboard: saved opportunities, application tracker, learning progress, submissions and settings.", "student", nav, body, "profile", scripts=("data.js", "profile.js", "vendor/qrcode.js", "passport.js"), phone=phone)
 
 def build_data_js():
     """Compact listing + learning data for member features (dashboard, heads-up banner)."""
@@ -2379,19 +2578,75 @@ def build_404():
     return page("404.html", "Page not found", "This page could not be found.", body, "", "/", noindex=True)
 
 # ---------------------------------------------------------------- extras
+SW_JS = """/* SWABUD app service worker (made by _source/build.py, do not edit by hand) */
+var VER = "__VER__", CACHE = "swabud-" + VER, PAGES = "swabud-pages", CORE = __CORE__;
+self.addEventListener("install", function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(CORE.map(function (u) { return c.add(u).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener("activate", function (e) {
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== PAGES; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+function trim(cache, max) {
+  cache.keys().then(function (keys) { if (keys.length > max) cache.delete(keys[0]).then(function () { trim(cache, max); }); });
+}
+self.addEventListener("fetch", function (e) {
+  var r = e.request, u = new URL(r.url);
+  if (r.method !== "GET" || u.origin !== location.origin) return;
+  if (r.mode === "navigate") {
+    e.respondWith(fetch(r).then(function (res) {
+      if (res.ok) { var copy = res.clone(); caches.open(PAGES).then(function (c) { c.put(r, copy); trim(c, 40); }); }
+      return res;
+    }).catch(function () {
+      return caches.match(r, { ignoreSearch: true }).then(function (hit) { return hit || caches.match("/offline.html"); });
+    }));
+    return;
+  }
+  if (u.pathname.indexOf("/assets/") === 0 && !/\\.json$/.test(u.pathname)) {
+    e.respondWith(caches.open(CACHE).then(function (c) {
+      return c.match(r).then(function (hit) {
+        var net = fetch(r).then(function (res) { if (res.ok) c.put(r, res.clone()); return res; }).catch(function () { return hit; });
+        return hit || net;
+      });
+    }));
+  }
+});
+"""
+
+def build_offline():
+    body = f"""<section class="section offline-sec"><div class="wrap" style="max-width:34rem;text-align:center">
+  <span class="offline-ic">{icon("globe")}</span>
+  <h1>You're offline</h1>
+  <p>Pages you opened recently still work. Connect to the internet to see the latest listings and countdowns.</p>
+  <div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem"><button class="btn btn-lime" type="button" data-reload>Try again</button><a class="btn btn-ghost" href="/index.html">Go home</a></div>
+</div></section>"""
+    return page("offline.html", "You're offline", "You're offline. SWABUD will load again when you're back online.", body, "", "/", noindex=True)
 def build_extras(paths):
     with open(os.path.join(ROOT, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
         for p in paths:
-            if p in ("404.html", "saved.html", "login.html", "signup.html", "forgot-password.html", "profile.html", "listing.html", "admin.html"): continue
+            if p in ("404.html", "offline.html", "saved.html", "more.html", "login.html", "signup.html", "forgot-password.html", "profile.html", "listing.html", "admin.html"): continue
             loc = SITE["url"] + "/" + ("" if p == "index.html" else p)
             f.write(f"  <url><loc>{loc}</loc><lastmod>{BUILD_DATE.isoformat()}</lastmod></url>\n")
         f.write("</urlset>\n")
     with open(os.path.join(ROOT, "robots.txt"), "w") as f:
         f.write(f"User-agent: *\nAllow: /\nDisallow: /_source/\nDisallow: /supabase/\nDisallow: /admin.html\n\nSitemap: {SITE['url']}/sitemap.xml\n")
+    # the app's service worker: pages load from the network first and fall back to the last copy (or the offline screen);
+    # styles, scripts and images come from the cache and refresh in the background. A new build gets a new cache.
+    core = ["/offline.html", f"/assets/css/style.css?v={VER}", f"/assets/js/main.js?v={VER}", f"/assets/js/config.js?v={VER}", f"/assets/js/theme.js?v={VER}",
+            f"/assets/js/auth.js?v={VER}", f"/assets/js/member.js?v={VER}", f"/assets/js/live.js?v={VER}", f"/assets/js/nepali-date.js?v={VER}",
+            "/assets/img/logo-wordmark-white.svg", "/assets/img/logo-wordmark.svg", "/assets/img/icon-192.png"]
+    with open(os.path.join(ROOT, "sw.js"), "w") as f:
+        f.write(SW_JS.replace("__VER__", VER).replace("__CORE__", json.dumps(core)))
     with open(os.path.join(ROOT, "site.webmanifest"), "w") as f:
         json.dump({"name": "SWABUD", "short_name": "SWABUD", "description": "Verified opportunities, internships and jobs for students in Nepal",
-                   "start_url": "/", "display": "standalone", "background_color": "#101C30", "theme_color": "#101C30",
+                   "id": "/", "start_url": "/?source=app", "scope": "/", "display": "standalone", "orientation": "portrait",
+                   "background_color": "#050816", "theme_color": "#050816", "categories": ["education", "productivity"],
+                   "shortcuts": [{"name": "Explore opportunities", "short_name": "Explore", "url": "/opportunities.html"},
+                                 {"name": "Closing soon", "short_name": "Closing soon", "url": "/opportunities.html#closing"},
+                                 {"name": "My saved list", "short_name": "Saved", "url": "/profile.html#saved"},
+                                 {"name": "Student tools", "short_name": "Tools", "url": "/tools.html"}],
                    "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
                              {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"},
                              {"src": "/assets/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, f, indent=2)
@@ -2443,7 +2698,7 @@ def build_admin_data():
 if __name__ == "__main__":
     paths = [build_home(), build_directory(), build_tools(), build_check(), build_quote(), build_demand(), build_poster(), build_passport(), build_ended(), build_calendar(), build_saved(), build_sources(), build_learn(), build_career(),
              build_submit(), build_join(), build_about(), build_contact(),
-             build_login(), build_signup(), build_forgot(), build_profile()]
+             build_login(), build_signup(), build_forgot(), build_profile(), build_more(), build_offline()]
     paths += build_legal()
     for o in OPPS:
         paths.append(build_detail(o)); build_ics(o)

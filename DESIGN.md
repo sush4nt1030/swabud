@@ -48,8 +48,29 @@ Every value below is a CSS variable in `assets/css/style.css` (`:root`), with th
 - **Hero cards**: the next three deadlines as glass cards with days / hours / minutes boxes that
   tick every second; the middle card has a lime edge. They swipe sideways on phones.
 - **Board rows**: glass date tile, category, title, organizer, place and cost, status pill and countdown.
-- **Category index**: the eight categories as large type rows with live counts.
+- **Category index**: the nine categories as icon tiles with live counts.
+- **Category colours**: each category has one tint (`--cat`) used only for its icon badge, label and a faint card wash,
+  never for buttons. Hackathons violet, CTFs teal, internships sky, jobs amber, scholarships green, events pink,
+  courses periwinkle, volunteering rose, programmes lime. Light mode uses darker versions of the same tints.
 - **Dashboards**: night sidebar, glass top bar, dark work area, no public header or footer.
+
+## The phone app (760px and narrower)
+
+On phones, and in the installed app, every page is an app screen, not a website:
+
+- **Top app bar** (56px): the logo on Home, a large title on the other tabs (Explore, Tools, Saved, Me, Menu),
+  a back button and small title on every other screen. The small title fades in once the page title scrolls away.
+- **Bottom tabs**: Home, Explore, Saved, Tools, Me. Saved and Me open the dashboard for members and sign-in
+  screens for visitors. The current tab has a lime pill behind its icon.
+- **No website chrome**: no header menu, hero, breadcrumbs, marketing sections or footer. Every link from the
+  footer lives on the Menu screen (`more.html`), with the Dark mode switch and Install.
+- **Home**: greeting, search bar, category icon row, Next deadlines and Happening now rails, Near you places,
+  Recently verified list, tools.
+- **Explore**: sticky search with a Filters button that opens a bottom sheet; category chips scroll sideways.
+- **Opportunity**: share and save in the top bar; a bottom bar with the status, countdown and the one Apply button.
+- **Me**: the dashboard with section buttons under the top bar instead of the sidebar.
+- **Installable**: `site.webmanifest` (standalone) and `sw.js` (network first for pages, cached styles and scripts,
+  `offline.html` when there's no connection). Desktop keeps the website layout.
 
 ## Motion
 

@@ -47,6 +47,32 @@
     });
   });
   labelTheme();
+  /* the Dark mode row on the Menu screen flips the same switch */
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-theme-switch]")) return;
+    var t = document.querySelector(".theme-toggle");
+    if (t) t.click();
+  });
+
+  /* ---------- phone app shell: back button, title in the top bar once the page title scrolls away ---------- */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-back]");
+    if (!b) return;
+    var same = document.referrer && document.referrer.indexOf(location.origin + "/") === 0 && document.referrer !== location.href;
+    if (same && history.length > 1) { e.preventDefault(); history.back(); }
+  });
+  var abTitle = document.querySelector("[data-ab-title]"), bar = document.querySelector(".appbar");
+  var bigTitle = document.querySelector(".page-head h1, .auth-card h1");
+  if (abTitle && bar) {
+    if (bigTitle && window.IntersectionObserver) {
+      new IntersectionObserver(function (en) { bar.classList.toggle("show-title", !en[0].isIntersecting); }, { rootMargin: "-64px 0px 0px 0px" }).observe(bigTitle);
+    } else bar.classList.add("show-title");
+  }
+  if (bar) {
+    var onScroll = function () { bar.classList.toggle("is-scrolled", window.scrollY > 4); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
 
   /* ---------- status engine (mirrors phase() in _source/build.py) ---------- */
   function sod(s) {
@@ -228,6 +254,35 @@
       }
     });
   }
+
+  /* ---------- share (listing action bar): the phone's own share sheet, or copy the link ---------- */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-share]");
+    if (!b) return;
+    e.preventDefault();
+    var url = b.getAttribute("data-share-url") || location.href, title = b.getAttribute("data-share-title") || document.title;
+    if (navigator.share) { navigator.share({ title: title, text: title + " | SWABUD", url: url }).catch(function () { /* closed */ }); }
+    else copyText(url, null, "Link copied");
+  });
+
+  /* ---------- install the app (browsers that offer it) ---------- */
+  var installEvt = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    installEvt = e;
+    each("[data-install]", function (el) { el.hidden = false; });
+  });
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-install-btn]") || !installEvt) return;
+    installEvt.prompt();
+    installEvt.userChoice.then(function () { installEvt = null; each("[data-install]", function (el) { el.hidden = true; }); });
+  });
+  /* the app's service worker: offline screen and faster repeat visits */
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () { /* optional */ }); });
+  }
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-reload]")) location.reload(); });
+  window.addEventListener("appinstalled", function () { each("[data-install]", function (el) { el.hidden = true; }); toast("SWABUD is on your home screen"); });
 
   /* ---------- saved opportunities ---------- */
   function getSaved() {
@@ -563,7 +618,33 @@
         ? "You are seeing " + shown + " of " + ordered.length + (q || cat ? " matching" : "") + " opportunities. " + left + " more are waiting."
         : "You are seeing a preview.";
       moreBtn.querySelector("span").textContent = "Show " + Math.min(PAGE_SIZE, left) + " more (" + left + " left)";
+      sheetSync(ordered.length);
     }
+    /* phones: the filters other than search and category live in a bottom sheet */
+    var sheet = document.getElementById("filter-sheet"), sheetBtn = document.querySelector("[data-sheet-open]"), scrim = document.querySelector(".sheet-scrim");
+    var filterN = document.querySelector("[data-filter-n]"), showBtn = document.querySelector("[data-sheet-show]");
+    function sheetSync(n) {
+      var member = isMember(), k = 0;
+      if (placeIn && placeIn.value !== "all") k++;
+      if (paidIn && paidIn.checked) k++;
+      if (member) { if (stIn.value !== "all") k++; if (regIn.value !== "all") k++; if (lvIn.value !== "all") k++; if (freeIn.checked) k++; if (sortIn.value !== "deadline") k++; }
+      if (filterN) { filterN.textContent = k; filterN.hidden = k === 0; }
+      if (showBtn) showBtn.textContent = n === 0 ? "No matches, change filters" : "Show " + n + (n === 1 ? " result" : " results");
+    }
+    function sheetOpen(open) {
+      if (!sheet) return;
+      sheet.classList.toggle("is-open", open);
+      if (open) { sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); } else { sheet.removeAttribute("role"); sheet.removeAttribute("aria-modal"); }
+      if (scrim) scrim.hidden = !open;
+      root.classList.toggle("sheet-open", open);
+      if (sheetBtn) sheetBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) { var c = sheet.querySelector("[data-sheet-close]"); if (c) c.focus(); } else if (sheetBtn && document.activeElement && sheet.contains(document.activeElement)) sheetBtn.focus();
+    }
+    if (sheetBtn) sheetBtn.addEventListener("click", function () { sheetOpen(true); });
+    each("[data-sheet-close]", function (b) { b.addEventListener("click", function () { sheetOpen(false); }); });
+    each("[data-sheet-clear]", function (b) { b.addEventListener("click", function () { document.getElementById("f-reset").click(); }); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheet && sheet.classList.contains("is-open")) sheetOpen(false); });
+    window.addEventListener("resize", function () { if (sheet && sheet.classList.contains("is-open") && innerWidth > 860) sheetOpen(false); });
     function reset() { limit = PAGE_SIZE; apply(); }
     moreBtn.addEventListener("click", function () { limit += PAGE_SIZE; apply(); });
     chips.forEach(function (ch) { ch.addEventListener("click", function () { setCat(ch.dataset.cat, true); }); });
@@ -575,6 +656,11 @@
     });
     var stored = ssTake("swabud-q");
     if (stored) qIn.value = stored;
+    /* links from the app Home screen: ?search opens the keyboard, ?place=valley sets "Join from" */
+    var qs = location.search || "";
+    var pm = /[?&]place=([a-z]+)/.exec(qs);
+    if (pm && placeIn && placeIn.querySelector('option[value="' + pm[1] + '"]')) placeIn.value = pm[1];
+    if (/[?&]search\b/.test(qs)) setTimeout(function () { qIn.focus(); }, 60);
     var h = (location.hash || "").replace("#", "");
     if (h === "closing" || h === "live" || h === "open" || h === "upcoming") { stIn.value = h; h = ""; }
     setCat(chips.some(function (c) { return c.dataset.cat === h; }) ? h : "", false);

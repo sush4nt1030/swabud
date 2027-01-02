@@ -31,6 +31,7 @@
     ["volunteering", "Volunteering", "Volunteering"], ["programs", "Student Programs & Perks", "Programs"]
   ];
   var CAT = {}; CATS.forEach(function (c) { CAT[c[0]] = c; });
+  var CAT_IC = { hackathons: "trophy", ctf: "shield", internships: "briefcase", jobs: "idcard", scholarships: "globe", events: "mic", courses: "book", volunteering: "heart", programs: "users" };
   var REGIONS = { nepal: "In Nepal", online: "Online", abroad: "Abroad" };
   var LABELS = { open: "Open", closing: "Closing soon", live: "Happening now", upcoming: "Upcoming", rolling: "Always open", recurring: "Opens yearly", closed: "Closed" };
 
@@ -95,7 +96,7 @@
     return '<article class="opp-card" ' + attrs(o) + ' data-slug="' + esc(o.slug) + '" data-cat="' + o.category + '" data-mode="' + modeKey(o.mode) + '" data-region="' + o.region +
       '" data-free="' + (o.free ? "1" : "0") + '" data-level="' + esc(o.level) + '" data-title="' + esc(o.title.toLowerCase()) + '" data-verified="' + esc(o.verified) + '" data-search="' + esc(search) +
       '" data-live data-live-sig="' + esc(o.updated_at) + '">' +
-      '<div class="opp-top"><span class="opp-cat">' + esc(c[2]) + "</span>" + pill(o) + "</div>" +
+      '<div class="opp-top"><span class="opp-cat"><span class="cat-ic">' + icon(CAT_IC[o.category] || "spark") + "</span><span>" + esc(c[2]) + "</span></span>" + pill(o) + "</div>" +
       '<h3><a href="' + (pre || "") + (href || pageUrl(o, true)) + '">' + esc(o.title) + "</a></h3>" +
       '<p class="opp-org">' + esc(o.organizer) + "</p>" +
       '<ul class="facts"><li>' + icon("calendar") + "<span>" + esc(shortWhen(o)) + "</span></li><li>" + icon("pin") + "<span>" + esc(where) + "</span></li><li>" + icon("coin") + "<span>" + esc(o.cost) + "</span></li></ul>" +

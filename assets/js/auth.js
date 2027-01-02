@@ -410,7 +410,7 @@
       if (av) { av.hidden = !u; if (u) paintAvatar(av, u); }
     });
     if (u) {
-      each(".nav-user [data-avatar], .profile-head [data-avatar], .app-user [data-avatar]", function (el) { paintAvatar(el, u); });
+      each(".nav-user [data-avatar], .profile-head [data-avatar], .app-user [data-avatar], .tab [data-avatar], .appbar [data-avatar], .me-card [data-avatar]", function (el) { paintAvatar(el, u); });
       each("[data-user-name]", function (el) { el.textContent = firstName(u); });
       lsSet("swabud-user-cache", JSON.stringify({ name: u.name, email: u.email, avatar: u.avatar }));
     } else {

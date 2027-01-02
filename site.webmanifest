@@ -2,10 +2,39 @@
   "name": "SWABUD",
   "short_name": "SWABUD",
   "description": "Verified opportunities, internships and jobs for students in Nepal",
-  "start_url": "/",
+  "id": "/",
+  "start_url": "/?source=app",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#101C30",
-  "theme_color": "#101C30",
+  "orientation": "portrait",
+  "background_color": "#050816",
+  "theme_color": "#050816",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "Explore opportunities",
+      "short_name": "Explore",
+      "url": "/opportunities.html"
+    },
+    {
+      "name": "Closing soon",
+      "short_name": "Closing soon",
+      "url": "/opportunities.html#closing"
+    },
+    {
+      "name": "My saved list",
+      "short_name": "Saved",
+      "url": "/profile.html#saved"
+    },
+    {
+      "name": "Student tools",
+      "short_name": "Tools",
+      "url": "/tools.html"
+    }
+  ],
   "icons": [
     {
       "src": "/assets/img/icon-192.png",
