@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep the notification icon and splash images when resources are shrunk -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_swabud,@drawable/splash_icon,@drawable/launch_background" />

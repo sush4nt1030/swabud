@@ -1,0 +1,81 @@
+/// One place that holds the app's services.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'account.dart';
+import 'reminders.dart';
+import 'repo.dart';
+import 'saved.dart';
+
+class Settings extends ChangeNotifier {
+  String theme = 'dark'; // system, dark, light
+  bool reminders = true;
+  bool askedNotifications = false;
+  SharedPreferences? _p;
+
+  Future<void> init() async {
+    _p = await SharedPreferences.getInstance();
+    theme = _p!.getString('theme') ?? 'dark';
+    reminders = _p!.getBool('reminders') ?? true;
+    askedNotifications = _p!.getBool('asked_notifications') ?? false;
+  }
+
+  void setTheme(String t) {
+    theme = t;
+    _p?.setString('theme', t);
+    notifyListeners();
+  }
+
+  void setReminders(bool v) {
+    reminders = v;
+    _p?.setBool('reminders', v);
+    notifyListeners();
+  }
+
+  void markAsked() {
+    askedNotifications = true;
+    _p?.setBool('asked_notifications', true);
+  }
+}
+
+class AppState {
+  final data = AppData();
+  final account = Account();
+  final settings = Settings();
+  final reminders = Reminders();
+  late final SavedStore saved = SavedStore(account);
+
+  Future<void> init() async {
+    await settings.init();
+    await Future.wait([data.init(), account.init()]);
+    await saved.init();
+    await reminders.init();
+    saved.onChanged(rescheduleReminders);
+    data.addListener(_onData);
+    settings.addListener(rescheduleReminders);
+    rescheduleReminders();
+  }
+
+  String _lastBuilt = '';
+  void _onData() {
+    final b = data.feed?.built ?? '';
+    if (b != _lastBuilt) {
+      _lastBuilt = b;
+      rescheduleReminders();
+    }
+  }
+
+  void rescheduleReminders() {
+    unawaited(reminders.reschedule(
+      enabled: settings.reminders,
+      saved: [for (final it in saved.items.values) MapEntry(it.slug, it.status)],
+      feed: data.feed,
+    ));
+  }
+}
+
+final app = AppState();

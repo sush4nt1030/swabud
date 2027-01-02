@@ -2688,6 +2688,20 @@ def build_extras(paths):
            | {"status": status_now(o), "url": canonical(o)} for o in OPPS]
     with open(os.path.join(ROOT, "api", "opportunities.json"), "w", encoding="utf-8") as f:
         json.dump({"generated": BUILD_DATE.isoformat(), "count": len(pub), "opportunities": pub}, f, indent=1, ensure_ascii=False)
+    # feed for the native SWABUD app (_app/): every listing with the labels and place tokens the site computes,
+    # so the app filters and labels exactly like the website. The app shows official links to signed-in members only.
+    def app_item(o):
+        toks, plabel = place(o)
+        return o | {"mode_key": mode_key(o["mode"]), "place": sorted(toks), "place_label": plabel, "pay": pay(o)}
+    app = {"v": 1, "built": NOW.isoformat(timespec="seconds"),
+           "site": {"url": "https://www.swabud.tech", "email": SITE["email"], "social": [{"name": n, "url": u} for n, u, _, _ in SITE["social"]]},
+           "categories": [{"id": c[0], "label": c[1], "short": c[2], "desc": c[3], "icon": c[4]} for c in CATS],
+           "provinces": [{"id": k, "name": n} for k, n in PROVINCES],
+           "levels": sorted({o["level"] for o in OPPS if o["level"]}),
+           "listings": [app_item(o) for o in OPPS],
+           "check": check_data()}
+    with open(os.path.join(ROOT, "api", "app.json"), "w", encoding="utf-8") as f:
+        json.dump(app, f, ensure_ascii=False, separators=(",", ":"))
 
 # ---------------------------------------------------------------- admin panel and live listings
 def build_listing_shell():

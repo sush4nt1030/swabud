@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash on Android 11 and older: SWABUD night background with the logo mark -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_bg"/>
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/splash_icon"/>
+    </item>
+</layer-list>
