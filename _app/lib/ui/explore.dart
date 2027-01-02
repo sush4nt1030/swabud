@@ -112,11 +112,12 @@ class ExploreScreen extends StatefulWidget {
   State<ExploreScreen> createState() => _ExploreScreenState();
 }
 
-class _ExploreScreenState extends State<ExploreScreen> {
+class _ExploreScreenState extends State<ExploreScreen> with TickerProviderStateMixin {
   final _q = TextEditingController();
   final _focus = FocusNode();
-  final _scroll = ScrollController();
   var _f = Filters();
+  TabController? _tabs;
+  List<String> _catIds = const [];
 
   @override
   void initState() {
@@ -131,8 +132,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
     exploreRequest.removeListener(_onRequest);
     _q.dispose();
     _focus.dispose();
-    _scroll.dispose();
+    _tabs?.dispose();
     super.dispose();
+  }
+
+  void _ensureTabs(Feed f) {
+    final ids = ['', for (final c in f.categories) c.id];
+    if (_tabs != null && ids.join(',') == _catIds.join(',')) return;
+    final old = _tabs;
+    _catIds = ids;
+    _tabs = TabController(length: ids.length, vsync: this)
+      ..addListener(() {
+        if (!_tabs!.indexIsChanging) tapFeedback();
+      });
+    old?.dispose();
   }
 
   void _onRequest() {
@@ -141,12 +154,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
     exploreRequest.value = null;
     setState(() {
       _f = Filters()
-        ..cat = r.cat ?? ''
         ..place = r.place ?? 'all'
         ..status = r.status ?? 'all';
       _q.text = r.query ?? '';
     });
-    if (_scroll.hasClients) _scroll.jumpTo(0);
+    final i = _catIds.indexOf(r.cat ?? '');
+    if (_tabs != null && i >= 0) _tabs!.animateTo(i);
     if (r.focusSearch) {
       Future.delayed(const Duration(milliseconds: 250), () {
         if (mounted) _focus.requestFocus();
@@ -165,24 +178,29 @@ class _ExploreScreenState extends State<ExploreScreen> {
         builder: (context, _) {
           final f = app.data.feed;
           if (f == null) return const Center(child: CircularProgressIndicator());
+          _ensureTabs(f);
           final s = context.sw;
           final member = app.account.signedIn;
           final now = app.data.clock.value;
-          final res = applyFilters(f, _f, _q.text, now, member: member);
-          final total = f.listings.where((o) => !phase(o, now).isClosed).length;
-          final filtered = _f.active > 0 || _f.cat.isNotEmpty || _q.text.isNotEmpty;
+          final lists = [
+            for (final id in _catIds) applyFilters(f, _f.copy()..cat = id, _q.text, now, member: member),
+          ];
+          final filtered = _f.active > 0 || _q.text.isNotEmpty;
           return SafeArea(
             bottom: false,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 0, 6),
-                child: Row(children: [
-                  Expanded(child: Text('Explore', style: display(28, color: s.ink))),
-                  const AccountAction(),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Expanded(child: Text('Explore', style: display(32, color: s.ink))),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('${lists.first.length} listings', style: txt(14, FontWeight.w700, s.muted, 1.2)),
+                  ),
                 ]),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Row(children: [
                   Expanded(
                     child: TextField(
@@ -190,17 +208,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       focusNode: _focus,
                       textInputAction: TextInputAction.search,
                       onSubmitted: (_) => _focus.unfocus(),
+                      style: txt(16, FontWeight.w600, s.ink, 1.2),
                       decoration: InputDecoration(
-                        hintText: 'Try: free online CTF for beginners',
+                        hintText: 'Search: free online CTF, paid internship…',
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _q.text.isEmpty
                             ? null
                             : IconButton(tooltip: 'Clear', icon: const Icon(Icons.close_rounded), onPressed: _q.clear),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(99)),
-                        enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(99), borderSide: BorderSide(color: s.lineStrong)),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
                         focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(99), borderSide: BorderSide(color: s.accent, width: 1.6)),
+                            borderRadius: BorderRadius.circular(99), borderSide: BorderSide(color: s.accent, width: 1.8)),
                       ),
                     ),
                   ),
@@ -208,87 +226,90 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   Badge(
                     isLabelVisible: _f.active > 0,
                     label: Text('${_f.active}'),
-                    backgroundColor: lime,
-                    textColor: navy,
-                    child: IconButton.outlined(
+                    backgroundColor: s.crimson,
+                    textColor: Colors.white,
+                    child: IconButton.filled(
                       tooltip: 'Filters',
                       style: IconButton.styleFrom(
-                          minimumSize: const Size(52, 52), side: BorderSide(color: s.lineStrong), backgroundColor: s.surface),
+                        minimumSize: const Size(54, 54),
+                        backgroundColor: s.dark ? lime : navy,
+                        foregroundColor: s.dark ? navy : Colors.white,
+                      ),
                       icon: const Icon(Icons.tune_rounded),
                       onPressed: () => _openSheet(f),
                     ),
                   ),
                 ]),
               ),
-              SizedBox(
-                height: 46,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
-                    _chip(context, 'All', Icons.auto_awesome_rounded, _f.cat.isEmpty, () => setState(() => _f.cat = '')),
-                    for (final c in f.categories)
-                      _chip(context, c.short, catIcon(c.icon), _f.cat == c.id, () => setState(() => _f.cat = _f.cat == c.id ? '' : c.id),
-                          color: s.cat(c.id)),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 6, 8, 2),
-                child: Row(children: [
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(children: [
-                        const TextSpan(text: 'Showing '),
-                        TextSpan(text: '${res.length}', style: TextStyle(fontWeight: FontWeight.w800, color: s.ink)),
-                        TextSpan(text: filtered ? ' of $total open or coming up' : ' open or coming up'),
+              TabBar(
+                controller: _tabs,
+                isScrollable: true,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                tabs: [
+                  for (var i = 0; i < _catIds.length; i++)
+                    Tab(
+                      height: 40,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(i == 0 ? 'All' : f.cat(_catIds[i]).short),
+                        const SizedBox(width: 6),
+                        Opacity(opacity: 0.6, child: Text('${lists[i].length}')),
                       ]),
-                      style: TextStyle(fontSize: 13.5, color: s.muted),
                     ),
-                  ),
-                  if (filtered) TextButton(onPressed: _clear, child: const Text('Clear filters')),
-                ]),
+                ],
               ),
+              if (filtered)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 6, 8, 0),
+                  child: Row(children: [
+                    Icon(Icons.filter_alt_rounded, size: 17, color: s.accent),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        [if (_q.text.isNotEmpty) '"${_q.text}"', if (_f.active > 0) '${_f.active} filter${_f.active == 1 ? '' : 's'} on']
+                            .join(' and '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: txt(13.5, FontWeight.w600, s.ink2, 1.2),
+                      ),
+                    ),
+                    TextButton(onPressed: _clear, child: const Text('Clear')),
+                  ]),
+                ),
+              const SizedBox(height: 4),
               const OfflineBanner(),
               Expanded(
-                child: RefreshIndicator(
-                  color: navy,
-                  backgroundColor: lime,
-                  onRefresh: app.data.refresh,
-                  child: res.isEmpty
-                      ? ListView(children: [
-                          EmptyState(
-                            icon: Icons.search_off_rounded,
-                            title: 'Nothing matches yet',
-                            text: 'Try fewer words, another category, or clear the filters.',
-                            button: 'Clear filters',
-                            onButton: _clear,
-                          ),
-                        ])
-                      : ListView.builder(
-                          controller: _scroll,
-                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-                          itemCount: res.length,
-                          itemBuilder: (context, i) => OppCard(res[i]),
-                        ),
+                child: TabBarView(
+                  controller: _tabs,
+                  children: [
+                    for (final res in lists)
+                      RefreshIndicator(
+                        color: navy,
+                        backgroundColor: lime,
+                        onRefresh: app.data.refresh,
+                        child: res.isEmpty
+                            ? ListView(children: [
+                                EmptyState(
+                                  icon: Icons.search_off_rounded,
+                                  title: 'Nothing matches',
+                                  text: 'Try fewer words, another category, or clear the filters.',
+                                  button: filtered ? 'Clear filters' : null,
+                                  onButton: _clear,
+                                ),
+                              ])
+                            : ListView.separated(
+                                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                                padding: const EdgeInsets.only(top: 4, bottom: 24),
+                                itemCount: res.length,
+                                separatorBuilder: (_, _) => const Divider(indent: 80, endIndent: 20),
+                                itemBuilder: (context, i) => OppRow(res[i]),
+                              ),
+                      ),
+                  ],
                 ),
               ),
             ]),
           );
         },
-      );
-
-  Widget _chip(BuildContext context, String label, IconData icon, bool on, VoidCallback tap, {Color? color}) => Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: FilterChip(
-          showCheckmark: false,
-          selected: on,
-          avatar: Icon(icon, size: 17, color: color ?? context.sw.accent),
-          label: Text(label),
-          side: BorderSide(color: on ? context.sw.accent : context.sw.lineStrong),
-          onSelected: (_) => tap(),
-        ),
       );
 
   Future<void> _openSheet(Feed f) async {

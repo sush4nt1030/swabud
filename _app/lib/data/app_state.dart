@@ -12,16 +12,46 @@ import 'repo.dart';
 import 'saved.dart';
 
 class Settings extends ChangeNotifier {
-  String theme = 'dark'; // system, dark, light
+  String theme = 'system'; // system, dark, light
   bool reminders = true;
   bool askedNotifications = false;
+  bool onboarded = false;
+  List<String> interests = []; // category ids picked at first launch
+  String place = ''; // where they can join from: '', valley, outside, a province id, or anywhere
   SharedPreferences? _p;
 
   Future<void> init() async {
     _p = await SharedPreferences.getInstance();
-    theme = _p!.getString('theme') ?? 'dark';
+    theme = _p!.getString('theme') ?? 'system';
     reminders = _p!.getBool('reminders') ?? true;
     askedNotifications = _p!.getBool('asked_notifications') ?? false;
+    onboarded = _p!.getBool('onboarded') ?? false;
+    interests = _p!.getStringList('interests') ?? [];
+    place = _p!.getString('place') ?? '';
+  }
+
+  void finishOnboarding({required List<String> interests, required String place, required bool reminders}) {
+    this.interests = interests;
+    this.place = place;
+    this.reminders = reminders;
+    onboarded = true;
+    _p?.setStringList('interests', interests);
+    _p?.setString('place', place);
+    _p?.setBool('reminders', reminders);
+    _p?.setBool('onboarded', true);
+    notifyListeners();
+  }
+
+  void setInterests(List<String> v) {
+    interests = v;
+    _p?.setStringList('interests', v);
+    notifyListeners();
+  }
+
+  void setPlace(String v) {
+    place = v;
+    _p?.setString('place', v);
+    notifyListeners();
   }
 
   void setTheme(String t) {

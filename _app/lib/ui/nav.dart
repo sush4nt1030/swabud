@@ -8,6 +8,7 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import 'auth.dart';
 import 'detail.dart';
+import 'web.dart';
 import 'widgets.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -49,22 +50,44 @@ Future<bool?> openSignIn(BuildContext context, {bool signUp = false}) => Navigat
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => signUp ? const SignUpScreen() : const SignInScreen()),
     );
 
-/// Organizer websites open in a browser tab over the app; a close button comes back to SWABUD.
-Future<void> openLink(BuildContext context, String url, {bool external = false}) async {
+/// Web pages open inside SWABUD, on the in-app web screen.
+Future<void> openLink(BuildContext context, String url, {String? title}) async {
+  final u = Uri.tryParse(url);
+  if (u == null || !(u.scheme == 'http' || u.scheme == 'https')) {
+    toast(context, 'This link can\'t be opened.');
+    return;
+  }
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => WebScreen(url: url, title: title)));
+}
+
+/// Social profiles open in their own app (Instagram, Facebook, LinkedIn...) when it is installed,
+/// otherwise on the in-app web screen. Never in a browser.
+Future<void> openSocial(BuildContext context, String url, String name) async {
   final u = Uri.tryParse(url);
   if (u == null) return;
-  final ok = await launchUrl(u, mode: external ? LaunchMode.externalApplication : LaunchMode.inAppBrowserView);
-  if (!ok && context.mounted) toast(context, 'Couldn\'t open the link.');
+  var opened = false;
+  try {
+    opened = await launchUrl(u, mode: LaunchMode.externalNonBrowserApplication);
+  } catch (_) {}
+  if (!opened && context.mounted) await openLink(context, url, title: name);
 }
 
-Future<void> openEmail(BuildContext context, {required String subject, String body = ''}) async {
+/// The last resort when the in-app message service can't be reached: the phone's email app.
+Future<bool> emailFallback({required String subject, String body = ''}) async {
   final to = app.data.feed?.email ?? 'info@swabud.tech';
   final u = Uri(scheme: 'mailto', path: to, query: 'subject=${Uri.encodeComponent(subject)}&body=${Uri.encodeComponent(body)}');
-  final ok = await launchUrl(u);
-  if (!ok && context.mounted) toast(context, 'No email app found. Write to $to');
+  try {
+    return await launchUrl(u);
+  } catch (_) {
+    return false;
+  }
 }
 
+Future<T?> push<T>(BuildContext context, Widget screen, {bool dialog = false}) =>
+    Navigator.of(context).push<T>(MaterialPageRoute(fullscreenDialog: dialog, builder: (_) => screen));
+
 Future<void> toggleSave(BuildContext context, Opp o) async {
+  tapFeedback();
   final saved = app.saved.toggle(o.slug);
   if (!saved) {
     toast(context, 'Removed from saved', action: 'Undo', onAction: () => app.saved.toggle(o.slug));

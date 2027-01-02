@@ -88,6 +88,12 @@ class AppData extends ChangeNotifier {
 
   List<Opp> get all => feed?.listings ?? const [];
 
+  /// When the app comes back to the screen: fetch again if the listings are over 10 minutes old.
+  void refreshIfStale() {
+    final t = updatedAt;
+    if (t == null || DateTime.now().difference(t) > const Duration(minutes: 10)) unawaited(refresh());
+  }
+
   @override
   void dispose() {
     _timer?.cancel();

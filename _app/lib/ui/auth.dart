@@ -18,11 +18,20 @@ class _AuthFrame extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: ListView(padding: const EdgeInsets.fromLTRB(24, 0, 24, 32), children: [
-          const SwLogo(height: 20),
-          const SizedBox(height: 26),
-          Text(title, style: display(28, color: s.ink)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: 56,
+              height: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: s.dark ? lime : navy, borderRadius: BorderRadius.circular(18)),
+              child: Icon(Icons.school_rounded, size: 30, color: s.dark ? navy : lime),
+            ),
+          ),
+          const SizedBox(height: 22),
+          Text(title, style: display(32, color: s.ink, height: 1.1)),
           const SizedBox(height: 8),
-          Text(subtitle, style: Theme.of(context).textTheme.bodyLarge),
+          Text(subtitle, style: txt(16, FontWeight.w500, s.muted, 1.45)),
           const SizedBox(height: 26),
           ...children,
         ]),
@@ -97,21 +106,23 @@ class _Busy extends StatelessWidget {
       const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: navy));
 }
 
-Future<void> _google(BuildContext context, void Function(String?) setErr) async {
-  final err = await app.account.google();
+/// Google sign-in uses the phone's own Google account picker (no browser).
+/// It shows only when the SWABUD feed says Google is set up for the app.
+bool get _googleOn => (app.data.feed?.googleClientId ?? '').isNotEmpty;
+
+Future<void> _google(BuildContext context, void Function(bool) setBusy, void Function(String?) setErr) async {
+  setBusy(true);
+  setErr(null);
+  final err = await app.account.google(app.data.feed!.googleClientId);
+  if (!context.mounted) return;
+  setBusy(false);
+  if (err == '') return; // the person closed the account picker
   if (err != null) {
     setErr(err);
     return;
   }
-  // The browser comes back to the app through tech.swabud.app://login-callback.
-  void done() {
-    if (app.account.signedIn) {
-      app.account.removeListener(done);
-      if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-    }
-  }
-
-  app.account.addListener(done);
+  toast(context, 'Signed in as ${app.account.name}');
+  Navigator.of(context).popUntil((r) => r.isFirst);
 }
 
 class SignInScreen extends StatefulWidget {
@@ -153,8 +164,11 @@ class _SignInScreenState extends State<SignInScreen> {
         title: 'Welcome back',
         subtitle: 'Sign in to see official links, how to apply, and your saved list.',
         children: [
-          _GoogleButton(onPressed: _busy ? null : () => _google(context, (e) => setState(() => _err = e))),
-          const _Or(),
+          if (_googleOn) ...[
+            _GoogleButton(
+                onPressed: _busy ? null : () => _google(context, (b) => setState(() => _busy = b), (e) => setState(() => _err = e))),
+            const _Or(),
+          ],
           Form(
             key: _form,
             child: AutofillGroup(
@@ -250,8 +264,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
         title: 'Create your free account',
         subtitle: 'Unlock official links and how to apply, save opportunities, and get reminders before they close.',
         children: [
-          _GoogleButton(onPressed: _busy ? null : () => _google(context, (e) => setState(() => _err = e))),
-          const _Or(),
+          if (_googleOn) ...[
+            _GoogleButton(
+                onPressed: _busy ? null : () => _google(context, (b) => setState(() => _busy = b), (e) => setState(() => _err = e))),
+            const _Or(),
+          ],
           Form(
             key: _form,
             child: AutofillGroup(

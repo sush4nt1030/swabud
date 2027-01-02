@@ -4,12 +4,12 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const supabaseUrl = 'https://qzyugqgoqzsovimaezjc.supabase.co';
 // Publishable key: safe in apps, every table is protected by row level security (supabase/schema.sql).
 const supabaseKey = 'sb_publishable_NtFEQAVpfflCXxYMijQiig_2yz7nHEW';
-const authRedirect = 'tech.swabud.app://login-callback';
 
 class Account extends ChangeNotifier {
   bool ready = false;
@@ -133,18 +133,64 @@ class Account extends ChangeNotifier {
         await _c.auth.updateUser(UserAttributes(password: password));
       });
 
-  Future<String?> google() => _run(() => _c.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: kIsWeb ? null : authRedirect,
-        authScreenLaunchMode: LaunchMode.externalApplication,
-        queryParams: {'prompt': 'select_account'},
-      ));
+  bool _googleReady = false;
+
+  /// Google sign-in with the phone's own account picker (no browser). [webClientId] is the
+  /// web OAuth client that Supabase uses for Google; it comes from the app feed.
+  /// Returns null when signed in, '' when the person closed the picker, or a message.
+  Future<String?> google(String webClientId) async {
+    if (!ready) return 'Accounts can\'t be reached right now. Check your connection and restart the app.';
+    try {
+      final g = GoogleSignIn.instance;
+      if (!_googleReady) {
+        await g.initialize(serverClientId: webClientId);
+        _googleReady = true;
+      }
+      final acct = await g.authenticate(scopeHint: const ['email', 'profile']);
+      final idToken = acct.authentication.idToken;
+      if (idToken == null) return 'Google didn\'t finish signing you in. Try again, or use your email.';
+      await _c.auth.signInWithIdToken(provider: OAuthProvider.google, idToken: idToken);
+      return null;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return '';
+      return 'Google sign-in isn\'t working on this phone right now. Sign in with your email instead.';
+    } catch (e) {
+      return _friendly(e);
+    }
+  }
+
+  /// Send a new opportunity for the SWABUD team to check (supabase/schema.sql: submissions).
+  Future<String?> submitOpportunity(Map<String, dynamic> row) async {
+    final u = user;
+    if (u == null) return 'Sign in first.';
+    return _run(() => _c.from('submissions').insert({'user_id': u.id, ...row}));
+  }
+
+  /// This member's earlier submissions, newest first.
+  Future<List<Map<String, dynamic>>> mySubmissions() async {
+    if (user == null) return const [];
+    try {
+      final r = await _c
+          .from('submissions')
+          .select('id,title,category,status,created_at')
+          .order('created_at', ascending: false)
+          .limit(30);
+      return [for (final x in r) Map<String, dynamic>.from(x)];
+    } catch (_) {
+      return const [];
+    }
+  }
 
   Future<void> signOut() async {
     if (!ready) return;
     try {
       await _c.auth.signOut();
     } catch (_) {}
+    if (_googleReady) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+    }
     profile = null;
     notifyListeners();
   }

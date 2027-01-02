@@ -1,5 +1,6 @@
 import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -8,6 +9,7 @@ import '../data/models.dart';
 import '../data/nepali_date.dart';
 import '../data/saved.dart';
 import '../data/status.dart';
+import 'forms.dart';
 import 'nav.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -47,79 +49,69 @@ class _Detail extends StatelessWidget {
     final s = context.sw;
     final f = app.data.feed!;
     final member = app.account.signedIn;
-    final c = s.cat(o.category);
+    final c = s.pass(o.category);
     final related = [
       ...f.listings.where((x) => x.category == o.category && x.slug != o.slug && !phase(x).isClosed),
-      ...f.listings.where((x) => x.category != o.category && !phase(x).isClosed),
-    ].take(6).toList();
+    ].take(4).toList();
     final item = app.saved[o.slug];
+    final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
       body: CustomScrollView(slivers: [
         SliverAppBar(
           pinned: true,
-          backgroundColor: Color.alphaBlend(c.withValues(alpha: s.dark ? 0.08 : 0.06), s.bg),
-          title: Text(f.cat(o.category).short, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c)),
+          stretch: true,
+          expandedHeight: 250 + top,
+          backgroundColor: Color.lerp(c, Colors.black, 0.3),
+          foregroundColor: Colors.white,
+          systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+          title: _CollapsedTitle(o.title),
           actions: [
             IconButton(
               tooltip: 'Share',
-              icon: const Icon(Icons.ios_share_rounded),
+              icon: const Icon(Icons.share_rounded),
               onPressed: () => SharePlus.instance.share(ShareParams(
                 text: '${o.title} (${o.organizer})\n${whenLine(o)}\n${o.webUrl}',
                 subject: o.title,
               )),
             ),
-            SaveButton(o, size: 24),
-            const SizedBox(width: 6),
+            SaveButton(o, color: Colors.white),
+            const SizedBox(width: 4),
           ],
-        ),
-        SliverToBoxAdapter(
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color.alphaBlend(c.withValues(alpha: s.dark ? 0.08 : 0.06), s.bg), s.bg],
-              ),
-            ),
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                CatBadge(o.category, size: 40),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(o.organizer, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: s.ink2)),
-                ),
-              ]),
-              const SizedBox(height: 14),
-              Text(o.title, style: display(26, color: s.ink, height: 1.15)),
-              const SizedBox(height: 14),
-              _Countdown(o),
-            ]),
+          flexibleSpace: FlexibleSpaceBar(
+            collapseMode: CollapseMode.parallax,
+            stretchModes: const [StretchMode.zoomBackground],
+            background: _Hero(o),
           ),
         ),
+        SliverToBoxAdapter(child: _Stub(o)),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
           sliver: SliverList.list(children: [
-            Text(o.summary, style: TextStyle(fontSize: 16.5, height: 1.55, color: s.ink)),
-            const SizedBox(height: 18),
-            _Facts(o, member: member),
-            if (item != null) ...[const SizedBox(height: 18), _TrackerCard(o, item)],
-            _H('Who can apply'),
-            _P(o.who),
-            _H('Dates'),
-            _P(o.dates),
+            Text(o.summary, style: txt(16.5, FontWeight.w500, s.ink, 1.55)),
+          ]),
+        ),
+        SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.only(top: 12), child: _Facts(o, member: member))),
+        if (item != null) SliverToBoxAdapter(child: _Tracker(o, item)),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          sliver: SliverList.list(children: [
+            if (o.who.isNotEmpty) ...[const _H('Who can apply'), _P(o.who)],
+            if (o.dates.isNotEmpty) ...[const _H('Dates'), _P(o.dates)],
             if (member) ...[
-              _H('How to apply'),
-              for (final (i, st) in o.steps.indexed) _Step(i + 1, st),
+              if (o.steps.isNotEmpty) ...[
+                const _H('How to apply'),
+                for (final (i, st) in o.steps.indexed) _Step(i + 1, st, last: i == o.steps.length - 1),
+              ],
               if (o.notes.isNotEmpty) _Note(o.notes),
-              _H('What it costs and what you get'),
-              _P('Cost: ${o.cost}'),
-              const SizedBox(height: 6),
-              _P('Benefits: ${o.benefits}'),
+              if (o.cost.isNotEmpty || o.benefits.isNotEmpty) ...[
+                const _H('Cost and what you get'),
+                if (o.cost.isNotEmpty) _KV('Cost', o.cost),
+                if (o.benefits.isNotEmpty) _KV('You get', o.benefits),
+              ],
+              _CalendarRow(o),
             ] else
               _LockCard(o),
-            _CalendarRow(o, member: member),
-            _H('Before you apply'),
+            const _H('Before you apply'),
             for (final t in const [
               'Open the official page and confirm the dates in Nepal time.',
               'Read the eligibility rules in full, including age and country.',
@@ -127,120 +119,164 @@ class _Detail extends StatelessWidget {
               'Save a copy of your application and any confirmation email.',
             ])
               _Check(t),
-            const SizedBox(height: 18),
-            OutlinedButton.icon(
-              onPressed: () => _report(context),
-              icon: const Icon(Icons.flag_outlined, size: 18),
-              label: const Text('Report a problem with this listing'),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              o.verified.isNotEmpty ? 'Last verified by SWABUD on ${fmtIso(o.verified)}' : 'General listing, not individually dated',
-              style: TextStyle(fontSize: 13, color: s.muted),
-            ),
+            const SizedBox(height: 14),
+            Row(children: [
+              Icon(Icons.verified_rounded, size: 18, color: s.ok),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  o.verified.isNotEmpty ? 'Checked at the source on ${fmtIso(o.verified)}' : 'General listing, not individually dated',
+                  style: txt(13.5, FontWeight.w600, s.muted, 1.3),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => showReportSheet(context, o),
+                icon: const Icon(Icons.flag_outlined, size: 18),
+                label: const Text('Report'),
+              ),
+            ]),
           ]),
         ),
         if (related.isNotEmpty) ...[
-          const SliverToBoxAdapter(child: SectionHead('You might also like')),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            sliver: SliverList.builder(itemCount: related.length, itemBuilder: (context, i) => OppCard(related[i], compact: true)),
-          ),
+          SectionHead('More ${f.cat(o.category).short.toLowerCase()}', padding: const EdgeInsets.fromLTRB(20, 4, 10, 4))
+              .toSliver(),
+          SliverToBoxAdapter(child: RowList(related)),
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
         ],
       ]),
       bottomNavigationBar: _ApplyBar(o, url: _applyUrl),
     );
   }
+}
 
-  void _report(BuildContext context) {
-    const issues = ['Wrong date or deadline', 'Link not working', 'Closed or cancelled', 'Eligibility is wrong', 'Looks like a scam', 'Something else'];
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text('What\'s wrong?', style: Theme.of(ctx).textTheme.headlineSmall),
-          ),
-          for (final t in issues)
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-              title: Text(t),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () {
-                Navigator.pop(ctx);
-                openEmail(context,
-                    subject: 'Listing report: ${o.title}',
-                    body: 'Problem: $t\nListing: ${o.title}\n${o.webUrl}\n\nDetails (what is wrong, and where did you see the correct information?):\n');
-              },
-            ),
-          const SizedBox(height: 12),
-        ]),
-      ),
+extension on Widget {
+  Widget toSliver() => SliverToBoxAdapter(child: this);
+}
+
+/// The app bar title, shown once the coloured header has scrolled away.
+class _CollapsedTitle extends StatelessWidget {
+  final String t;
+  const _CollapsedTitle(this.t);
+  @override
+  Widget build(BuildContext context) {
+    final st = context.dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
+    var shown = 1.0;
+    if (st != null && st.maxExtent > st.minExtent) {
+      final left = (st.currentExtent - st.minExtent) / (st.maxExtent - st.minExtent);
+      shown = (1 - left * 3).clamp(0.0, 1.0);
+    }
+    return Opacity(
+      opacity: shown,
+      child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(17, FontWeight.w700, Colors.white, 1.2)),
     );
   }
 }
 
-class _Countdown extends StatelessWidget {
+class _Hero extends StatelessWidget {
   final Opp o;
-  const _Countdown(this.o);
+  const _Hero(this.o);
+  @override
+  Widget build(BuildContext context) {
+    final s = context.sw;
+    final c = s.pass(o.category);
+    final f = app.data.feed!;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color.lerp(c, Colors.white, 0.06)!, Color.lerp(c, Colors.black, 0.42)!],
+        ),
+      ),
+      child: Stack(children: [
+        Positioned(
+          right: -40,
+          bottom: -30,
+          child: Icon(catIconFor(o.category), size: 230, color: Colors.white.withValues(alpha: 0.08)),
+        ),
+        Positioned(
+          left: 20,
+          right: 20,
+          bottom: 24,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(99)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(catIconFor(o.category), size: 15, color: Colors.white),
+                const SizedBox(width: 6),
+                Text(f.cat(o.category).short, style: txt(13, FontWeight.w800, Colors.white, 1.2)),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            Text(o.title, maxLines: 4, overflow: TextOverflow.ellipsis, style: display(27, color: Colors.white, height: 1.12)),
+            const SizedBox(height: 10),
+            Row(children: [
+              Icon(Icons.apartment_rounded, size: 17, color: Colors.white.withValues(alpha: 0.8)),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(o.organizer,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: txt(14.5, FontWeight.w600, Colors.white.withValues(alpha: 0.85), 1.2)),
+              ),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The countdown, torn off the header like a ticket stub.
+class _Stub extends StatelessWidget {
+  final Opp o;
+  const _Stub(this.o);
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
         valueListenable: app.data.clock,
         builder: (context, now, _) {
           final s = context.sw;
           final ph = phase(o, now);
-          final col = s.status(ph.s);
           final t = ph.t;
-          Widget box(int n, String l) => Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: s.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: s.line),
-                  ),
-                  child: Column(children: [
-                    Text('$n', style: display(24, color: s.ink).copyWith(fontFeatures: tabular)),
-                    const SizedBox(height: 2),
-                    Text(l, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: s.muted)),
-                  ]),
-                ),
-              );
+          final (dateAd, dateBs) = passDate(o, ph);
+          Widget unit(int n, String l) => Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Text(n.toString().padLeft(2, '0'), style: display(34, color: s.ink, height: 1).copyWith(fontFeatures: tabular)),
+                const SizedBox(width: 3),
+                Text(l, style: txt(14, FontWeight.w800, s.muted, 1)),
+              ]);
           return Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: col.withValues(alpha: 0.07),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: col.withValues(alpha: 0.28)),
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                StatusPill(ph),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    t == null ? (ph.done.isNotEmpty ? ph.done : whenLine(o)) : '${ph.v} ${fmtT(t)}, ${timeT(t)}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: s.ink2),
-                  ),
-                ),
-              ]),
-              if (t != null && t > now) ...[
+              margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              decoration: BoxDecoration(
+                color: s.surface,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(width: 8, height: 8, decoration: BoxDecoration(color: s.status(ph.s), shape: BoxShape.circle)),
+                  const SizedBox(width: 8),
+                  Text(ph.label, style: txt(13.5, FontWeight.w800, s.status(ph.s), 1.2)),
+                  const Spacer(),
+                  if (t != null) Text('${ph.v} in', style: txt(13, FontWeight.w700, s.muted, 1.2)),
+                ]),
                 const SizedBox(height: 12),
-                Builder(builder: (context) {
-                  final left = t - now;
-                  return Row(children: [
-                    box(left ~/ kDay, 'days'),
-                    const SizedBox(width: 8),
-                    box(left % kDay ~/ 3600000, 'hours'),
-                    const SizedBox(width: 8),
-                    box(left % 3600000 ~/ 60000, 'minutes'),
-                  ]);
-                }),
-              ],
-            ]),
+                if (t != null && t > now)
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    unit((t - now) ~/ kDay, 'd'),
+                    const SizedBox(width: 12),
+                    unit((t - now) % kDay ~/ 3600000, 'h'),
+                    const SizedBox(width: 12),
+                    unit((t - now) % 3600000 ~/ 60000, 'm'),
+                    const Spacer(),
+                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text(dateAd, style: txt(14, FontWeight.w800, s.ink, 1.2)),
+                      if (dateBs.isNotEmpty) Text(dateBs, style: txt(13, FontWeight.w600, s.accent, 1.35)),
+                    ]),
+                  ])
+                else
+                  Text(ph.done.isNotEmpty ? ph.done : whenLine(o), style: txt(16, FontWeight.w700, s.ink, 1.35)),
+              ]),
           );
         },
       );
@@ -253,35 +289,113 @@ class _Facts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.sw;
-    final bsDeadline = o.deadline.isNotEmpty && (eod(o.deadline) ?? 0) > nowMs() ? bsText(o.deadline) : '';
     final bsEvent = o.start.isNotEmpty ? bsRange(o.start, o.end.isNotEmpty ? o.end : o.start) : '';
     final rows = <(IconData, String, String)>[
-      (Icons.event_outlined, 'When', whenLine(o).isNotEmpty ? whenLine(o) : o.dates),
-      if (bsDeadline.isNotEmpty) (Icons.calendar_today_outlined, 'Deadline in B.S.', bsDeadline),
-      if (bsEvent.isNotEmpty) (Icons.calendar_month_outlined, 'Dates in B.S.', bsEvent),
-      (Icons.place_outlined, 'Format and location', [o.mode, o.location].where((x) => x.isNotEmpty).join(' · ')),
-      if (o.pay.isNotEmpty) (Icons.payments_outlined, 'Pay', o.pay == 'Paid' ? 'Paid (see benefits)' : 'Unpaid'),
-      if (member && o.cost.isNotEmpty) (Icons.sell_outlined, 'Cost', o.cost),
-      if (member && o.level.isNotEmpty) (Icons.school_outlined, 'Level', o.level),
+      (Icons.event_rounded, 'When', whenLine(o).isNotEmpty ? whenLine(o) : o.dates),
+      if (bsEvent.isNotEmpty) (Icons.calendar_month_rounded, 'Dates in B.S.', bsEvent),
+      (Icons.place_rounded, 'Format and place', [o.mode, o.location].where((x) => x.isNotEmpty).join(' · ')),
+      if (o.pay.isNotEmpty) (Icons.payments_rounded, 'Pay', o.pay == 'Paid' ? 'Paid' : 'Unpaid'),
+      if (member && o.cost.isNotEmpty) (Icons.sell_rounded, 'Cost', o.cost),
+      if (member && o.level.isNotEmpty) (Icons.school_rounded, 'Level', o.level),
     ];
+    return Group([
+      for (final r in rows)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(r.$1, size: 22, color: s.cat(o.category)),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r.$2, style: txt(12.5, FontWeight.w700, s.muted, 1.2)),
+                const SizedBox(height: 3),
+                Text(r.$3, style: txt(15.5, FontWeight.w600, s.ink, 1.4)),
+              ]),
+            ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+/// Where this application stands: Saved, Preparing, Applied, Result.
+class _Tracker extends StatelessWidget {
+  final Opp o;
+  final SavedItem item;
+  const _Tracker(this.o, this.item);
+  @override
+  Widget build(BuildContext context) {
+    final s = context.sw;
+    const steps = ['saved', 'preparing', 'applied', 'result'];
+    final cur = switch (item.status) { 'accepted' || 'rejected' => 3, 'applied' => 2, 'preparing' => 1, _ => 0 };
+    final resultLabel = switch (item.status) { 'accepted' => 'Accepted', 'rejected' => 'Not selected', _ => 'Result' };
     return Container(
-      decoration: BoxDecoration(color: s.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: s.line)),
-      child: Column(children: [
-        for (final (i, r) in rows.indexed) ...[
-          if (i > 0) Divider(height: 1, color: s.line, indent: 52),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(r.$1, size: 20, color: s.accent),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(r.$2, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: s.muted)),
-                  const SizedBox(height: 2),
-                  Text(r.$3, style: TextStyle(fontSize: 15, color: s.ink, height: 1.4)),
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      decoration: BoxDecoration(color: s.surface, borderRadius: BorderRadius.circular(20)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('Your progress', style: display(18, w: FontWeight.w700, color: s.ink))),
+          TextButton.icon(
+            onPressed: () => editNote(context, o),
+            icon: const Icon(Icons.edit_note_rounded, size: 20),
+            label: Text(item.note.isEmpty ? 'Add note' : 'Edit note'),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: Row(children: [
+            for (var i = 0; i < steps.length; i++) ...[
+              if (i > 0)
+                Expanded(
+                  child: Container(
+                    height: 3,
+                    margin: const EdgeInsets.only(bottom: 22),
+                    decoration: BoxDecoration(color: i <= cur ? s.accent : s.line, borderRadius: BorderRadius.circular(2)),
+                  ),
+                ),
+              GestureDetector(
+                onTap: () async {
+                  tapFeedback();
+                  if (i < 3) {
+                    app.saved.setStatus(o.slug, steps[i]);
+                  } else {
+                    final r = await pickResult(context);
+                    if (r != null) app.saved.setStatus(o.slug, r);
+                  }
+                },
+                child: Column(children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: i <= cur ? (i == 3 && item.status == 'rejected' ? s.muted : s.accent) : s.surface2,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: i <= cur ? Colors.transparent : s.lineStrong, width: 1.5),
+                    ),
+                    child: Icon(
+                      i < cur || (i == 3 && cur == 3)
+                          ? (i == 3 && item.status == 'rejected' ? Icons.close_rounded : Icons.check_rounded)
+                          : (i == cur ? Icons.circle : null),
+                      size: i == cur && i < 3 ? 10 : 18,
+                      color: s.dark ? navy : Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(i == 3 ? resultLabel : stageLabels[steps[i]]!,
+                      style: txt(12, i == cur ? FontWeight.w800 : FontWeight.w600, i == cur ? s.ink : s.muted, 1.2)),
                 ]),
               ),
-            ]),
+            ],
+          ]),
+        ),
+        if (item.note.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(item.note, style: txt(14.5, FontWeight.w500, s.ink2, 1.45)),
           ),
         ],
       ]),
@@ -289,60 +403,57 @@ class _Facts extends StatelessWidget {
   }
 }
 
-class _TrackerCard extends StatelessWidget {
-  final Opp o;
-  final SavedItem item;
-  const _TrackerCard(this.o, this.item);
-  @override
-  Widget build(BuildContext context) {
-    final s = context.sw;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: s.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: s.accent.withValues(alpha: 0.4))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.bookmark_rounded, size: 20, color: s.accent),
-          const SizedBox(width: 8),
-          Expanded(child: Text('In your tracker', style: Theme.of(context).textTheme.titleMedium)),
-          TextButton(onPressed: () => editNote(context, o), child: Text(item.note.isEmpty ? 'Add note' : 'Edit note')),
-        ]),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final st in trackerStages)
-            ChoiceChip(
-              showCheckmark: false,
-              label: Text(stageLabels[st]!),
-              selected: item.status == st,
-              side: BorderSide(color: item.status == st ? s.accent : s.lineStrong),
-              onSelected: (_) => app.saved.setStatus(o.slug, st),
-            ),
-        ]),
-        if (item.note.isNotEmpty) ...[
+Future<String?> pickResult(BuildContext context) => showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text('How did it go?', style: display(22, w: FontWeight.w700, color: ctx.sw.ink)),
+          ),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: Icon(Icons.celebration_rounded, color: ctx.sw.ok),
+            title: const Text('Accepted'),
+            onTap: () => Navigator.pop(ctx, 'accepted'),
+          ),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: Icon(Icons.do_not_disturb_on_outlined, color: ctx.sw.muted),
+            title: const Text('Not selected this time'),
+            onTap: () => Navigator.pop(ctx, 'rejected'),
+          ),
           const SizedBox(height: 12),
-          Text(item.note, style: TextStyle(fontSize: 14, color: s.ink2)),
-        ],
-      ]),
+        ]),
+      ),
     );
-  }
-}
 
 Future<void> editNote(BuildContext context, Opp o) async {
   final ctl = TextEditingController(text: app.saved[o.slug]?.note ?? '');
-  final res = await showDialog<String>(
+  final res = await showModalBottomSheet<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Your note'),
-      content: TextField(
-        controller: ctl,
-        autofocus: true,
-        maxLines: 5,
-        maxLength: 1000,
-        decoration: const InputDecoration(hintText: 'Documents to prepare, questions to ask, who to contact…'),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('Save note')),
-      ],
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Your note', style: display(22, w: FontWeight.w700, color: ctx.sw.ink)),
+        const SizedBox(height: 12),
+        TextField(
+          controller: ctl,
+          autofocus: true,
+          minLines: 3,
+          maxLines: 6,
+          maxLength: 1000,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(hintText: 'Documents to prepare, questions to ask, who to contact…'),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('Save note')),
+        ),
+      ]),
     ),
   );
   if (res != null) app.saved.setNote(o.slug, res);
@@ -358,40 +469,46 @@ class _LockCard extends StatelessWidget {
       'The official application link',
       'Step-by-step how to apply${o.notes.isNotEmpty ? ' and SWABUD\'s tips' : ''}',
       'Cost, benefits and level',
-      'Deadline reminders and your personal tracker',
+      'Deadline reminders and your progress tracker',
     ];
     return Container(
-      margin: const EdgeInsets.only(top: 22),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        color: s.surface,
-        border: Border.all(color: lime.withValues(alpha: 0.35)),
-      ),
+      margin: const EdgeInsets.only(top: 24),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: s.surface),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.lock_outline_rounded, color: s.accent),
-          const SizedBox(width: 10),
-          Expanded(child: Text('Unlock how to apply', style: Theme.of(context).textTheme.titleLarge)),
-        ]),
-        const SizedBox(height: 8),
-        Text('Create a free SWABUD account to see the full listing and keep track of it.', style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: 10),
-        for (final p in perks)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(children: [
-              Icon(Icons.check_rounded, size: 18, color: s.ok),
-              const SizedBox(width: 8),
-              Expanded(child: Text(p, style: TextStyle(fontSize: 14.5, color: s.ink))),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          color: s.dark ? lime : navy,
+          child: Row(children: [
+            Icon(Icons.lock_open_rounded, color: s.dark ? navy : lime),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text('See how to apply, free',
+                  style: display(19, w: FontWeight.w700, color: s.dark ? navy : Colors.white)),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final p in perks)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(children: [
+                  Icon(Icons.check_circle_rounded, size: 19, color: s.ok),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(p, style: txt(15, FontWeight.w600, s.ink, 1.35))),
+                ]),
+              ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: FilledButton(onPressed: () => openSignIn(context, signUp: true), child: const Text('Create account'))),
+              const SizedBox(width: 10),
+              Expanded(child: OutlinedButton(onPressed: () => openSignIn(context), child: const Text('Sign in'))),
             ]),
-          ),
-        const SizedBox(height: 16),
-        Row(children: [
-          Expanded(child: FilledButton(onPressed: () => openSignIn(context, signUp: true), child: const Text('Sign up free'))),
-          const SizedBox(width: 10),
-          Expanded(child: OutlinedButton(onPressed: () => openSignIn(context), child: const Text('Sign in'))),
-        ]),
+          ]),
+        ),
       ]),
     );
   }
@@ -399,12 +516,11 @@ class _LockCard extends StatelessWidget {
 
 class _CalendarRow extends StatelessWidget {
   final Opp o;
-  final bool member;
-  const _CalendarRow(this.o, {required this.member});
+  const _CalendarRow(this.o);
 
   @override
   Widget build(BuildContext context) {
-    if (!member || kIsWeb) return const SizedBox.shrink();
+    if (kIsWeb) return const SizedBox.shrink();
     final now = nowMs();
     final dl = sod(o.deadline), st = sod(o.start), en = sod(o.end.isNotEmpty ? o.end : o.start);
     final hasDl = dl != null && (eod(o.deadline) ?? 0) > now;
@@ -413,12 +529,12 @@ class _CalendarRow extends StatelessWidget {
     DateTime local(int t) => DateTime.fromMillisecondsSinceEpoch(t);
     return Padding(
       padding: const EdgeInsets.only(top: 22),
-      child: Wrap(spacing: 10, runSpacing: 10, children: [
+      child: Group(margin: EdgeInsets.zero, [
         if (hasDl)
-          OutlinedButton.icon(
-            icon: const Icon(Icons.alarm_add_rounded, size: 19),
-            label: const Text('Add deadline to calendar'),
-            onPressed: () => Add2Calendar.addEvent2Cal(Event(
+          GroupTile(
+            Icons.alarm_add_rounded,
+            'Add deadline to my calendar',
+            onTap: () => Add2Calendar.addEvent2Cal(Event(
               title: 'Deadline: ${o.title}',
               description: 'Apply before 11:59 PM Nepal time.\n${o.webUrl}',
               startDate: local(dl + 9 * 3600000),
@@ -426,10 +542,10 @@ class _CalendarRow extends StatelessWidget {
             )),
           ),
         if (hasEv)
-          OutlinedButton.icon(
-            icon: const Icon(Icons.event_available_rounded, size: 19),
-            label: const Text('Add event to calendar'),
-            onPressed: () => Add2Calendar.addEvent2Cal(Event(
+          GroupTile(
+            Icons.event_available_rounded,
+            'Add the event to my calendar',
+            onTap: () => Add2Calendar.addEvent2Cal(Event(
               title: o.title,
               description: '${o.organizer}\n${o.webUrl}',
               location: o.location,
@@ -455,34 +571,39 @@ class _ApplyBar extends StatelessWidget {
       decoration: BoxDecoration(color: s.surface, border: Border(top: BorderSide(color: s.line))),
       padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.paddingOf(context).bottom),
       child: Row(children: [
-        Expanded(
-          child: ValueListenableBuilder<int>(
-            valueListenable: app.data.clock,
-            builder: (context, now, _) {
-              final ph = phase(o, now);
-              return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                StatusPill(ph, small: true),
-                const SizedBox(height: 4),
-                Text(countdownText(ph, now).isNotEmpty ? countdownText(ph, now) : whenLine(o),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: s.ink2, fontFeatures: tabular)),
-              ]);
-            },
-          ),
+        ListenableBuilder(
+          listenable: app.saved,
+          builder: (context, _) {
+            final on = app.saved.isSaved(o.slug);
+            return SizedBox(
+              width: 54,
+              height: 54,
+              child: IconButton.filledTonal(
+                tooltip: on ? 'Remove from saved' : 'Save',
+                style: IconButton.styleFrom(
+                  backgroundColor: s.surface2,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                onPressed: () => toggleSave(context, o),
+                icon: Icon(on ? Icons.bookmark_rounded : Icons.bookmark_add_outlined, color: on ? s.accent : s.ink),
+              ),
+            );
+          },
         ),
         const SizedBox(width: 12),
-        member
-            ? FilledButton.icon(
-                onPressed: () => openLink(context, url),
-                icon: const Icon(Icons.open_in_new_rounded, size: 19),
-                label: Text(o.hasOfficialLink ? 'Apply on official site' : 'Open on SWABUD'),
-              )
-            : FilledButton.icon(
-                onPressed: () => openSignIn(context),
-                icon: const Icon(Icons.lock_outline_rounded, size: 19),
-                label: const Text('Sign in to apply'),
-              ),
+        Expanded(
+          child: member
+              ? FilledButton.icon(
+                  onPressed: () => openLink(context, url, title: o.organizer),
+                  icon: const Icon(Icons.arrow_outward_rounded, size: 20),
+                  label: Text(o.hasOfficialLink ? 'Apply on official site' : 'Open application'),
+                )
+              : FilledButton.icon(
+                  onPressed: () => openSignIn(context),
+                  icon: const Icon(Icons.lock_outline_rounded, size: 19),
+                  label: const Text('Sign in to apply'),
+                ),
+        ),
       ]),
     );
   }
@@ -492,36 +613,54 @@ class _H extends StatelessWidget {
   final String t;
   const _H(this.t);
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.only(top: 26, bottom: 8), child: Text(t, style: Theme.of(context).textTheme.titleLarge));
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(top: 28, bottom: 10),
+      child: Text(t, style: display(20, w: FontWeight.w700, color: context.sw.ink)));
 }
 
 class _P extends StatelessWidget {
   final String t;
   const _P(this.t);
   @override
-  Widget build(BuildContext context) => Text(t, style: TextStyle(fontSize: 15.5, height: 1.55, color: context.sw.ink2));
+  Widget build(BuildContext context) => Text(t, style: txt(15.5, FontWeight.w400, context.sw.ink2, 1.6));
+}
+
+class _KV extends StatelessWidget {
+  final String k, v;
+  const _KV(this.k, this.v);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(k, style: txt(13, FontWeight.w700, context.sw.muted, 1.2)),
+          const SizedBox(height: 3),
+          _P(v),
+        ]),
+      );
 }
 
 class _Step extends StatelessWidget {
   final int n;
   final String t;
-  const _Step(this.n, this.t);
+  final bool last;
+  const _Step(this.n, this.t, {this.last = false});
   @override
   Widget build(BuildContext context) {
     final s = context.sw;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 26,
-          height: 26,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: s.accent.withValues(alpha: 0.14), shape: BoxShape.circle),
-          child: Text('$n', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: s.accent)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: Padding(padding: const EdgeInsets.only(top: 2), child: _P(t))),
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Column(children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: s.dark ? lime : navy, shape: BoxShape.circle),
+            child: Text('$n', style: txt(13.5, FontWeight.w800, s.dark ? navy : Colors.white, 1)),
+          ),
+          if (!last) Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 4), color: s.line)),
+        ]),
+        const SizedBox(width: 14),
+        Expanded(child: Padding(padding: EdgeInsets.only(top: 3, bottom: last ? 0 : 16), child: _P(t))),
       ]),
     );
   }
@@ -534,21 +673,19 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.sw;
     return Container(
-      margin: const EdgeInsets.only(top: 6),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: s.info.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: s.info.withValues(alpha: 0.3)),
-      ),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: s.info.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.lightbulb_outline_rounded, size: 20, color: s.info),
-        const SizedBox(width: 10),
+        Icon(Icons.tips_and_updates_rounded, size: 21, color: s.info),
+        const SizedBox(width: 12),
         Expanded(
-          child: Text.rich(TextSpan(children: [
-            TextSpan(text: 'SWABUD note  ', style: TextStyle(fontWeight: FontWeight.w800, color: s.ink)),
-            TextSpan(text: t),
-          ]), style: TextStyle(fontSize: 14.5, height: 1.5, color: s.ink2)),
+          child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: 'SWABUD tip  ', style: TextStyle(fontWeight: FontWeight.w800, color: s.ink)),
+                TextSpan(text: t),
+              ]),
+              style: txt(14.5, FontWeight.w500, s.ink2, 1.5)),
         ),
       ]),
     );

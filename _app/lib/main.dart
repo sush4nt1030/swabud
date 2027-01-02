@@ -6,6 +6,7 @@ import 'ui/explore.dart';
 import 'ui/home.dart';
 import 'ui/me.dart';
 import 'ui/nav.dart';
+import 'ui/onboarding.dart';
 import 'ui/saved.dart';
 import 'ui/theme.dart';
 import 'ui/tools.dart';
@@ -16,6 +17,11 @@ Future<void> main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   app.reminders.onOpen = openSlug;
   await app.init();
+  // Coming back to the app fetches fresh listings if the last update is old.
+  AppLifecycleListener(onResume: () {
+    app.data.refreshIfStale();
+    if (app.account.signedIn) app.saved.sync();
+  });
   runApp(const SwabudApp());
 }
 
@@ -36,7 +42,7 @@ class SwabudApp extends StatelessWidget {
             'system' => ThemeMode.system,
             _ => ThemeMode.dark,
           },
-          home: const Shell(),
+          home: app.settings.onboarded ? const Shell() : const OnboardingScreen(),
         ),
       );
 }
@@ -59,7 +65,10 @@ class Shell extends StatelessWidget {
               decoration: BoxDecoration(border: Border(top: BorderSide(color: context.sw.line))),
               child: NavigationBar(
                 selectedIndex: i,
-                onDestinationSelected: (n) => currentTab.value = n,
+                onDestinationSelected: (n) {
+                  if (n != i) tapFeedback();
+                  currentTab.value = n;
+                },
                 destinations: [
                   const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
                   const NavigationDestination(
@@ -72,8 +81,8 @@ class Shell extends StatelessWidget {
                         icon: Badge(
                             isLabelVisible: n > 0,
                             label: Text('$n'),
-                            backgroundColor: lime,
-                            textColor: navy,
+                            backgroundColor: context.sw.crimson,
+                            textColor: Colors.white,
                             child: const Icon(Icons.bookmark_border_rounded)),
                         selectedIcon: const Icon(Icons.bookmark_rounded),
                         label: 'Saved',

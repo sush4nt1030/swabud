@@ -1,7 +1,7 @@
 # SWABUD Android app
 
 The native SWABUD app for Android, built with Flutter. It draws its own screens; it does
-not wrap the website.
+not wrap the website, and nothing in it opens a browser.
 
 ## Where the data comes from
 
@@ -13,6 +13,13 @@ not wrap the website.
   (`lib/data/account.dart`, `lib/data/saved.dart`), so a student sees the same account in both.
 - **Statuses and countdowns** are worked out in Nepal time (`lib/data/status.dart`), the same
   way as `assets/js/` on the site. Nepali dates use the table in `lib/data/nepali_date.dart`.
+- **Privacy, terms and how we verify** are in the same feed (`pages` in `app.json`) and show as
+  native screens (`lib/ui/info.dart`).
+- **Official links** (applying, organizers) open inside the app in `lib/ui/web.dart`. Its menu
+  has "Open in Chrome" for the rare page that needs it.
+- **Reports, contact and deletion requests** are sent from the app to the SWABUD inbox the same
+  way as the website's forms (`lib/data/inbox.dart`). If sending fails, the email app is offered.
+- **Suggestions** go into the Supabase `submissions` table, the same as the website.
 - **Deadline reminders** are scheduled on the phone (`lib/data/reminders.dart`): 3 days and
   1 day before a saved opportunity closes, and on its last morning, at 9 AM Nepal time.
 
@@ -42,5 +49,13 @@ is the Play version code) before each Play upload.
 
 ## Google sign-in
 
-Supabase must allow the redirect `tech.swabud.app://login-callback`
-(Authentication > URL Configuration > Redirect URLs). Email sign-in works without it.
+The app uses the phone's own Google account picker (Credential Manager through
+`google_sign_in`), then signs in to Supabase with the Google ID token. Nothing opens in a
+browser. It needs:
+
+1. An **Android** OAuth client in the same Google Cloud project as the website's web client,
+   with package name `tech.swabud.app` and the SHA-1 of the upload key. Add the SHA-1 of the
+   Play app-signing key as well once Play Console shows it.
+2. `APP_GOOGLE_READY = True` in `_source/build.py`. The feed then carries the web client ID
+   (`app.google_client_id`) and the app shows "Continue with Google". Until then the button is
+   hidden and email sign-in is used. No new app build is needed to turn it on.

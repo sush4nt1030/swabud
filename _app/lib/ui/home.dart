@@ -2,289 +2,305 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/app_state.dart';
 import '../data/models.dart';
+import '../data/nepali_date.dart';
 import '../data/status.dart';
 import 'nav.dart';
 import 'theme.dart';
-import 'tools.dart';
 import 'widgets.dart';
 
-class HomeScreen extends StatelessWidget {
+const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const _monthsLong = [
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+DateTime _nptNow(int now) => DateTime.fromMillisecondsSinceEpoch(now + kNptOffset, isUtc: true);
+
+/// Passes for the deck: what closes next, then what starts next.
+List<Opp> deckItems(Feed f, int now) {
+  final closes = <(Opp, int)>[], starts = <(Opp, int)>[];
+  for (final o in f.listings) {
+    final ph = phase(o, now);
+    if (ph.t == null || ph.isClosed) continue;
+    if (ph.v == 'Closes') closes.add((o, ph.t!));
+    if (ph.v == 'Starts' || ph.v == 'Opens') starts.add((o, ph.t!));
+  }
+  closes.sort((a, b) => a.$2.compareTo(b.$2));
+  starts.sort((a, b) => a.$2.compareTo(b.$2));
+  return [for (final x in closes.take(8)) x.$1, for (final x in starts.take(8 - closes.take(8).length)) x.$1];
+}
+
+bool _placeOk(Opp o, String place) =>
+    place.isEmpty || place == 'anywhere' || o.place.contains(place) || o.place.contains('anywhere') || o.place.contains('across');
+
+List<Opp> forYou(Feed f, int now) {
+  final mine = {...app.settings.interests, ...app.account.interests.map((x) => x.toLowerCase())};
+  final list = f.listings.where((o) {
+    if (phase(o, now).isClosed) return false;
+    if (mine.isNotEmpty && !mine.contains(o.category) && !mine.contains(f.cat(o.category).label.toLowerCase())) return false;
+    return _placeOk(o, app.settings.place);
+  }).toList()
+    ..sort((a, b) => compareOpps(a, b, now));
+  return list;
+}
+
+List<Opp> newest(Feed f, int now) =>
+    f.listings.where((o) => !phase(o, now).isClosed).toList()..sort((a, b) => b.verified.compareTo(a.verified));
+
+List<Opp> happening(Feed f, int now) {
+  final out = <(Opp, int)>[];
+  for (final o in f.listings) {
+    final ph = phase(o, now);
+    if (ph.s == 'live') out.add((o, 0));
+    if (ph.v == 'Starts' && ph.t != null && ph.t! - now < 30 * kDay) out.add((o, ph.t!));
+  }
+  out.sort((a, b) => a.$2.compareTo(b.$2));
+  return [for (final x in out) x.$1];
+}
+
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _pc = PageController(viewportFraction: 0.86);
+  int _tab = 0;
+
+  @override
+  void dispose() {
+    _pc.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([app.data, app.account, app.data.clock]),
+        listenable: Listenable.merge([app.data, app.account, app.settings, app.data.clock]),
         builder: (context, _) {
           final f = app.data.feed;
           if (f == null) return const Center(child: CircularProgressIndicator());
-          return _HomeBody(f);
+          final s = context.sw;
+          final now = app.data.clock.value;
+          final deck = deckItems(f, now);
+          final lists = [forYou(f, now), newest(f, now), happening(f, now)];
+          final items = lists[_tab];
+          final closingWeek = f.listings.where((o) => phase(o, now).s == 'closing').length;
+          final openNow = f.listings.where((o) => phase(o, now).isOpenish).length;
+          final counts = <String, int>{};
+          for (final o in f.listings) {
+            if (!phase(o, now).isClosed) counts[o.category] = (counts[o.category] ?? 0) + 1;
+          }
+          return SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
+            color: navy,
+            backgroundColor: lime,
+            onRefresh: app.data.refresh,
+            child: CustomScrollView(slivers: [
+              SliverToBoxAdapter(child: _Header(now, closingWeek, openNow)),
+              const SliverToBoxAdapter(child: OfflineBanner()),
+              if (deck.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 252,
+                    child: PageView.builder(
+                      controller: _pc,
+                      itemCount: deck.length,
+                      itemBuilder: (context, i) => AnimatedBuilder(
+                        animation: _pc,
+                        builder: (context, child) {
+                          final page = _pc.hasClients && _pc.position.haveDimensions ? (_pc.page ?? 0) : 0.0;
+                          final d = (page - i).abs().clamp(0.0, 1.0);
+                          return Transform.scale(scale: 1 - d * 0.07, child: Opacity(opacity: 1 - d * 0.35, child: child));
+                        },
+                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: PassCard(deck[i])),
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(child: _Dots(_pc, deck.length)),
+              ],
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 104,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+                    children: [
+                      for (final c in f.categories)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => openExplore(cat: c.id),
+                          child: SizedBox(
+                            width: 78,
+                            child: Column(children: [
+                              CatTile(c.id, size: 52),
+                              const SizedBox(height: 7),
+                              Text(c.short,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: txt(12.5, FontWeight.w700, s.ink, 1.2)),
+                              Text('${counts[c.id] ?? 0}', style: txt(11.5, FontWeight.w600, s.muted, 1.3)),
+                            ]),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _PinnedTabs(
+                  Segmented(
+                    labels: const ['For you', 'New', 'Happening'],
+                    value: _tab,
+                    onChanged: (v) => setState(() => _tab = v),
+                  ),
+                ),
+              ),
+              if (_tab == 0 && app.settings.interests.isEmpty && app.account.interests.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                    child: Text('Tip: pick your interests in Me > Interests to tailor this list.',
+                        style: txt(13.5, FontWeight.w500, s.muted, 1.4)),
+                  ),
+                ),
+              if (items.isEmpty)
+                SliverToBoxAdapter(
+                  child: EmptyState(
+                    icon: _tab == 2 ? Icons.event_busy_rounded : Icons.travel_explore_rounded,
+                    title: _tab == 2 ? 'Nothing happening this month' : 'Nothing here yet',
+                    text: _tab == 0
+                        ? 'Nothing open matches your interests right now. Explore everything instead.'
+                        : 'Check back soon: we add and recheck listings every week.',
+                    button: 'Explore',
+                    onButton: () => openExplore(),
+                  ),
+                )
+              else
+                SliverList.separated(
+                  itemCount: items.length > 12 ? 12 : items.length,
+                  separatorBuilder: (_, _) => const Divider(indent: 80, endIndent: 20),
+                  itemBuilder: (context, i) => OppRow(items[i]),
+                ),
+              if (items.length > 12)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    child: OutlinedButton(
+                      onPressed: () => openExplore(),
+                      child: Text('See all ${items.length}'),
+                    ),
+                  ),
+                ),
+              const SliverToBoxAdapter(child: SizedBox(height: 28)),
+            ]),
+          ),
+          );
         },
       );
 }
 
-class _HomeBody extends StatelessWidget {
-  final Feed f;
-  const _HomeBody(this.f);
-
+class _Header extends StatelessWidget {
+  final int now, closingWeek, openNow;
+  const _Header(this.now, this.closingWeek, this.openNow);
   @override
   Widget build(BuildContext context) {
     final s = context.sw;
-    final now = app.data.clock.value;
-    final withPh = [for (final o in f.listings) (o, phase(o, now))];
-    final live = [for (final x in withPh) if (!x.$2.isClosed) x];
-    final nOpen = withPh.where((x) => x.$2.isOpenish).length;
-    final nUp = withPh.where((x) => x.$2.s == 'upcoming' || x.$2.s == 'recurring').length;
-    final deadlines = [for (final x in live) if ((x.$2.s == 'closing' || x.$2.s == 'open') && x.$2.v == 'Closes') x]
-      ..sort((a, b) => a.$2.t!.compareTo(b.$2.t!));
-    final happening = [for (final x in live) if ((x.$2.s == 'live' || x.$2.s == 'upcoming') && x.$2.t != null) x]
-      ..sort((a, b) => a.$2.t!.compareTo(b.$2.t!));
-    final fresh = [for (final x in live) if (x.$1.verified.isNotEmpty) x.$1]
-      ..sort((a, b) => b.verified.compareTo(a.verified) != 0 ? b.verified.compareTo(a.verified) : a.title.compareTo(b.title));
-    int countPlace(String k) => live.where((x) => x.$1.place.contains(k)).length;
-    final near = <(String, String, int)>[
-      ('valley', 'Kathmandu valley', countPlace('valley')),
-      ('outside', 'Outside the valley', countPlace('outside')),
-      ('anywhere', 'Online or anywhere', countPlace('anywhere')),
-      for (final p in f.provinces) (p.id, p.name, countPlace(p.id)),
-    ].where((x) => x.$3 > 0).toList();
-    int catCount(String c) => live.where((x) => x.$1.category == c).length;
-
-    return RefreshIndicator(
-      color: navy,
-      backgroundColor: lime,
-      onRefresh: app.data.refresh,
-      child: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            toolbarHeight: 60,
-            titleSpacing: 20,
-            title: const SwLogo(height: 19),
-            actions: [
-              IconButton(
-                tooltip: 'Search',
-                icon: const Icon(Icons.search_rounded),
-                onPressed: () => openExplore(focusSearch: true),
-              ),
-              const AccountAction(),
-            ],
-          ),
-          SliverToBoxAdapter(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const OfflineBanner(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(app.account.signedIn ? 'Namaste, ${app.account.firstName}' : 'Namaste',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: s.accent)),
-                  const SizedBox(height: 6),
-                  Text('Find your next opportunity', style: display(31, color: s.ink, height: 1.08)),
-                  const SizedBox(height: 10),
-                  Text.rich(
-                    TextSpan(children: [
-                      TextSpan(text: '$nOpen', style: TextStyle(fontWeight: FontWeight.w800, color: s.ink)),
-                      const TextSpan(text: ' open now, '),
-                      TextSpan(text: '$nUp', style: TextStyle(fontWeight: FontWeight.w800, color: s.ink)),
-                      const TextSpan(text: ' coming up, all checked at the source'),
-                    ]),
-                    style: TextStyle(fontSize: 15, color: s.ink2, height: 1.45),
-                  ),
-                  const SizedBox(height: 18),
-                  _SearchPill(onTap: () => openExplore(focusSearch: true)),
-                ]),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                height: 104,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: f.categories.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 4),
-                  itemBuilder: (context, i) {
-                    final c = f.categories[i];
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => openExplore(cat: c.id),
-                      child: SizedBox(
-                        width: 84,
-                        child: Column(children: [
-                          const SizedBox(height: 4),
-                          CatBadge(c.id, size: 54),
-                          const SizedBox(height: 7),
-                          Text(c.short,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: s.ink)),
-                          Text('${catCount(c.id)} open', style: TextStyle(fontSize: 11.5, color: s.muted)),
-                        ]),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              SectionHead('Next deadlines', action: 'See all', onAction: () => openExplore(status: 'open')),
-              _Rail([for (final x in deadlines.take(10)) x.$1]),
-              if (!app.account.signedIn) const _JoinCard(),
-              if (happening.isNotEmpty) ...[
-                SectionHead('Happening now and coming up', action: 'See all', onAction: () => openExplore(status: 'upcoming')),
-                _Rail([for (final x in happening.take(10)) x.$1]),
-              ],
-              SectionHead('Near you', action: 'Map', onAction: () => openTool(context, 'map')),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final n in near)
-                    ActionChip(
-                      avatar: Icon(n.$1 == 'anywhere' ? Icons.wifi_rounded : Icons.place_outlined, size: 17, color: s.ink2),
-                      label: Text('${n.$2}  ${n.$3}'),
-                      onPressed: () => openExplore(place: n.$1),
-                    ),
-                ]),
-              ),
-              const SectionHead('Recently verified'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(children: [for (final o in fresh.take(6)) _FreshRow(o)]),
-              ),
-              const SectionHead('Student tools'),
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: ToolGrid()),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
-                child: Row(children: [
-                  Icon(Icons.verified_outlined, size: 18, color: s.muted),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text('Every listing is checked on the organizer\'s official website before it goes up.',
-                        style: TextStyle(fontSize: 13, color: s.muted)),
-                  ),
-                ]),
-              ),
-            ]),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SearchPill extends StatelessWidget {
-  final VoidCallback onTap;
-  const _SearchPill({required this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    final s = context.sw;
-    return Material(
-      color: s.surface,
-      shape: StadiumBorder(side: BorderSide(color: s.lineStrong)),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-          child: Row(children: [
-            Icon(Icons.search_rounded, color: s.muted),
-            const SizedBox(width: 12),
-            Text('Search internships, jobs, CTFs', style: TextStyle(fontSize: 15, color: s.muted)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-class _Rail extends StatelessWidget {
-  final List<Opp> items;
-  const _Rail(this.items);
-  @override
-  Widget build(BuildContext context) {
-    if (items.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Text('Nothing here right now.', style: Theme.of(context).textTheme.bodyMedium),
-      );
-    }
-    return SizedBox(
-      height: 212,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (context, i) => RailCard(items[i]),
-      ),
-    );
-  }
-}
-
-class _JoinCard extends StatelessWidget {
-  const _JoinCard();
-  @override
-  Widget build(BuildContext context) {
-    final s = context.sw;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: lime.withValues(alpha: 0.35)),
-        gradient: LinearGradient(colors: [
-          Color.alphaBlend(lime.withValues(alpha: s.dark ? 0.10 : 0.16), s.surface),
-          s.surface,
-        ]),
-      ),
+    final d = _nptNow(now);
+    final bs = toBsParts(d.year, d.month, d.day);
+    final hello = d.hour < 12 ? 'Good morning' : (d.hour < 17 ? 'Good afternoon' : 'Good evening');
+    final acc = app.account;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 12, 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.bookmark_added_outlined, color: navy),
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '${_weekdays[d.weekday - 1]}, ${d.day} ${_monthsLong[d.month - 1]}'),
+                if (bs != null) TextSpan(text: '   ${bsMonthsNe[bs.m]} ${nd(bs.d)}', style: TextStyle(color: s.accent)),
+              ]),
+              style: txt(14, FontWeight.w700, s.muted, 1.2),
+            ),
           ),
-          const SizedBox(width: 12),
-          Expanded(child: Text('Save, track and get reminders', style: Theme.of(context).textTheme.titleMedium)),
+          IconButton(
+            tooltip: 'Search',
+            icon: Icon(Icons.search_rounded, color: s.ink),
+            onPressed: () => openExplore(focusSearch: true),
+          ),
+          InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => goTab(4),
+            child: const Padding(padding: EdgeInsets.all(4), child: Avatar(size: 36)),
+          ),
         ]),
         const SizedBox(height: 10),
-        Text('A free account unlocks official links and how to apply, and keeps your saved list on every device.',
-            style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: 14),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(onPressed: () => openSignIn(context, signUp: true), child: const Text('Create a free account')),
-        ),
+        Text(acc.signedIn ? '$hello,\n${acc.firstName}' : hello, style: display(32, color: s.ink, height: 1.08)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 14, runSpacing: 6, children: [
+          _Stat(s.crimson, '$closingWeek closing this week'),
+          _Stat(s.ok, '$openNow open now'),
+        ]),
       ]),
     );
   }
 }
 
-class _FreshRow extends StatelessWidget {
-  final Opp o;
-  const _FreshRow(this.o);
+class _Stat extends StatelessWidget {
+  final Color c;
+  final String t;
+  const _Stat(this.c, this.t);
   @override
-  Widget build(BuildContext context) {
-    final s = context.sw;
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => openOpp(context, o),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
-        child: Row(children: [
-          CatBadge(o.category, size: 42),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(o.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: s.ink)),
-              const SizedBox(height: 2),
-              Text('${o.organizer} · checked ${fmtIso(o.verified, year: false)}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: s.muted)),
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+        const SizedBox(width: 7),
+        Text(t, style: txt(14, FontWeight.w700, context.sw.ink2, 1.2)),
+      ]);
+}
+
+class _Dots extends StatelessWidget {
+  final PageController pc;
+  final int n;
+  const _Dots(this.pc, this.n);
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: pc,
+        builder: (context, _) {
+          final s = context.sw;
+          final p = pc.hasClients && pc.position.haveDimensions ? (pc.page ?? 0).round() : 0;
+          return Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < n; i++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: i == p ? 20 : 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: i == p ? s.ink : s.lineStrong,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
             ]),
-          ),
-          Icon(Icons.chevron_right_rounded, color: s.muted),
-        ]),
-      ),
-    );
-  }
+          );
+        },
+      );
+}
+
+class _PinnedTabs extends SliverPersistentHeaderDelegate {
+  final Widget child;
+  _PinnedTabs(this.child);
+  @override
+  double get minExtent => 68;
+  @override
+  double get maxExtent => 68;
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => FrostBar(
+        child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 8), child: child),
+      );
+  @override
+  bool shouldRebuild(_PinnedTabs old) => true;
 }

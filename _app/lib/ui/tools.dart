@@ -7,37 +7,38 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import '../data/nepali_date.dart';
 import '../data/status.dart';
+import 'forms.dart';
 import 'nav.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 class _Tool {
-  final String id, title, sub;
+  final String id, title, sub, color;
   final IconData icon;
   final bool members;
-  const _Tool(this.id, this.icon, this.title, this.sub, {this.members = false});
+  const _Tool(this.id, this.icon, this.title, this.sub, this.color, {this.members = false});
 }
 
 const _tools = [
-  _Tool('check', Icons.shield_outlined, 'Is it real?', 'Check an offer, link or message for scam signs'),
-  _Tool('calendar', Icons.calendar_month_outlined, 'Deadline calendar', 'Every deadline and event by day', members: true),
-  _Tool('map', Icons.map_outlined, 'Nepal opportunity map', 'What\'s open in every province'),
-  _Tool('ended', Icons.history_rounded, 'Ended opportunities', 'Past listings, kept for reference'),
+  _Tool('check', Icons.shield_rounded, 'Is it real?', 'Check an offer or link for scam signs', 'ctf'),
+  _Tool('calendar', Icons.calendar_month_rounded, 'Deadline calendar', 'Every deadline and event by day', 'scholarships', members: true),
+  _Tool('map', Icons.map_rounded, 'Nepal map', 'What\'s open in every province', 'internships'),
+  _Tool('ended', Icons.history_rounded, 'Ended', 'Past listings, kept for reference', 'programs'),
 ];
 
-Future<void> openTool(BuildContext context, String id) => Navigator.push(
+Future<void> openTool(BuildContext context, String id) => push(
       context,
-      MaterialPageRoute(
-        builder: (_) => switch (id) {
-          'check' => const CheckScreen(),
-          'calendar' => const CalendarScreen(),
-          'map' => const MapScreen(),
-          _ => const EndedScreen(),
-        },
-      ),
+      switch (id) {
+        'check' => const CheckScreen(),
+        'calendar' => const CalendarScreen(),
+        'map' => const MapScreen(),
+        'suggest' => const SuggestScreen(),
+        'contact' => const ContactScreen(),
+        _ => const EndedScreen(),
+      },
     );
 
-/// Two-by-two grid of tool tiles (Tools tab and Home).
+/// Two-by-two grid of colourful tool tiles.
 class ToolGrid extends StatelessWidget {
   const ToolGrid({super.key});
   @override
@@ -49,34 +50,44 @@ class ToolGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 12,
       crossAxisSpacing: 12,
-      childAspectRatio: 1.18,
+      childAspectRatio: 1.02,
       children: [
         for (final t in _tools)
           Material(
-            color: Colors.transparent,
+            color: s.pass(t.color),
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => openTool(context, t.id),
-              child: Ink(
-                decoration: cardBox(context),
-                padding: const EdgeInsets.all(15),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(color: s.accent.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(12)),
-                      child: Icon(t.icon, color: s.accent, size: 22),
-                    ),
+              onTap: () {
+                tapFeedback();
+                openTool(context, t.id);
+              },
+              child: Stack(children: [
+                Positioned(right: -18, bottom: -18, child: Icon(t.icon, size: 110, color: Colors.white.withValues(alpha: 0.1))),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(14)),
+                        child: Icon(t.icon, color: Colors.white, size: 24),
+                      ),
+                      const Spacer(),
+                      if (t.members && !app.account.signedIn)
+                        Icon(Icons.lock_rounded, size: 18, color: Colors.white.withValues(alpha: 0.75)),
+                    ]),
                     const Spacer(),
-                    if (t.members && !app.account.signedIn) Icon(Icons.lock_outline_rounded, size: 17, color: s.muted),
+                    Text(t.title, style: display(19, w: FontWeight.w700, color: Colors.white, height: 1.1)),
+                    const SizedBox(height: 4),
+                    Text(t.sub,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: txt(13, FontWeight.w600, Colors.white.withValues(alpha: 0.78), 1.3)),
                   ]),
-                  const Spacer(),
-                  Text(t.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: s.ink, height: 1.2)),
-                  const SizedBox(height: 3),
-                  Text(t.sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: s.muted, height: 1.3)),
-                ]),
-              ),
+                ),
+              ]),
             ),
           ),
       ],
@@ -93,42 +104,25 @@ class ToolsScreen extends StatelessWidget {
           final s = context.sw;
           return SafeArea(
             bottom: false,
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 32), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 32), children: [
               Padding(
                 padding: const EdgeInsets.only(left: 4),
-                child: Row(children: [
-                  Expanded(child: Text('Tools', style: display(28, color: s.ink))),
-                  const AccountAction(),
-                ]),
+                child: Text('Tools', style: display(32, color: s.ink)),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 6, 4, 18),
-                child: Text('Free tools to plan applications and stay safe from fake offers.', style: Theme.of(context).textTheme.bodyMedium),
+                child: Text('Plan your applications and stay safe from fake offers.', style: txt(15, FontWeight.w500, s.muted, 1.4)),
               ),
               const ToolGrid(),
               const SizedBox(height: 22),
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: cardBox(context),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Icon(Icons.campaign_outlined, color: s.accent),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text('Know an opportunity we missed?', style: Theme.of(context).textTheme.titleMedium)),
-                  ]),
-                  const SizedBox(height: 8),
-                  Text('Send us the official link. We check it at the source before it goes up. Listing is free for organizers and students.',
-                      style: Theme.of(context).textTheme.bodyMedium),
-                  const SizedBox(height: 14),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.send_outlined, size: 18),
-                    label: const Text('Suggest an opportunity'),
-                    onPressed: () => openEmail(context,
-                        subject: 'Opportunity suggestion',
-                        body: 'Title:\nOrganizer:\nOfficial link:\nDeadline:\nWho can apply:\n'),
-                  ),
-                ]),
-              ),
+              Group(margin: EdgeInsets.zero, [
+                GroupTile(Icons.add_task_rounded, 'Suggest an opportunity',
+                    subtitle: 'Send us an official link. We check it before it goes up.',
+                    onTap: () => push(context, const SuggestScreen())),
+                GroupTile(Icons.chat_bubble_rounded, 'Ask SWABUD',
+                    subtitle: 'Questions, reports and partnerships',
+                    onTap: () => push(context, const ContactScreen())),
+              ]),
             ]),
           );
         },
@@ -426,9 +420,10 @@ class _CheckScreenState extends State<CheckScreen> {
           ]),
         ),
       OutlinedButton.icon(
-        icon: const Icon(Icons.mail_outline_rounded, size: 18),
+        icon: const Icon(Icons.send_rounded, size: 18),
         label: const Text('Send it to SWABUD'),
-        onPressed: () => openEmail(context, subject: 'Is this real?', body: 'I got this and I\'m not sure it\'s real:\n\n${_t.text.trim()}\n'),
+        onPressed: () => push(
+            context, ContactScreen(topic: 'Is this real?', message: 'I got this and I\'m not sure it\'s real:\n\n${_t.text.trim()}\n')),
       ),
     ];
   }
@@ -613,34 +608,27 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 if (sel.isEmpty)
                   Text(_mine ? 'Nothing you saved happens on this day.' : 'Nothing on this day.', style: Theme.of(context).textTheme.bodyMedium)
                 else
-                  for (final (o, what) in sel)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
+                  Group(margin: EdgeInsets.zero, indent: 70, [
+                      for (final (o, what) in sel)
+                        InkWell(
                           onTap: () => openOpp(context, o),
-                          child: Ink(
-                            decoration: cardBox(context, cat: o.category, radius: 16),
-                            padding: const EdgeInsets.all(12),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
                             child: Row(children: [
-                              CatBadge(o.category, size: 36),
-                              const SizedBox(width: 12),
+                              CatTile(o.category),
+                              const SizedBox(width: 14),
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(what,
-                                      style: TextStyle(
-                                          fontSize: 12.5, fontWeight: FontWeight.w800, color: what == 'Deadline' ? s.crimson : s.info)),
-                                  Text(o.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: s.ink)),
+                                  Text(what, style: txt(12.5, FontWeight.w800, what == 'Deadline' ? s.crimson : s.info, 1.3)),
+                                  Text(o.title,
+                                      maxLines: 2, overflow: TextOverflow.ellipsis, style: txt(15, FontWeight.w700, s.ink, 1.3)),
                                 ]),
                               ),
                               Icon(Icons.chevron_right_rounded, color: s.muted),
                             ]),
                           ),
                         ),
-                      ),
-                    ),
+                    ]),
               ],
             ]),
           );
@@ -775,7 +763,7 @@ class _MapScreenState extends State<MapScreen> {
               if (selItems.isEmpty)
                 Text('Nothing in person here right now. Online opportunities are open to you too.', style: Theme.of(context).textTheme.bodyMedium)
               else
-                for (final o in selItems) OppCard(o, compact: true),
+                Group(margin: EdgeInsets.zero, indent: 0, [RowList(selItems)]),
             ],
           ]);
         },
@@ -817,7 +805,7 @@ class _MapPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: '$n',
-          style: TextStyle(fontFamily: 'Sora', fontWeight: FontWeight.w800, fontSize: 15, color: e.key == sel ? navy : s.ink),
+          style: TextStyle(fontFamily: 'Bricolage', fontWeight: FontWeight.w800, fontSize: 15, color: e.key == sel ? navy : s.ink),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -844,16 +832,17 @@ class EndedScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Ended opportunities')),
       body: ended.isEmpty
           ? const EmptyState(icon: Icons.history_rounded, title: 'Nothing has ended yet', text: 'Listings move here after their dates pass.')
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
               itemCount: ended.length + 1,
+              separatorBuilder: (_, i) => i == 0 ? const SizedBox.shrink() : const Divider(indent: 80, endIndent: 20),
               itemBuilder: (context, i) => i == 0
                   ? Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                       child: Text('${ended.length} listings whose dates have passed, kept for reference. Many run every year, so save one to plan for next time.',
                           style: Theme.of(context).textTheme.bodyMedium),
                     )
-                  : OppCard(ended[i - 1], compact: true),
+                  : OppRow(ended[i - 1]),
             ),
     );
   }

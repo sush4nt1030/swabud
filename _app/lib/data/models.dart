@@ -91,8 +91,41 @@ class Opp {
   String get webUrl => 'https://www.swabud.tech/opportunities/$slug.html';
 }
 
+class PageBlock {
+  final bool item; // a list item, else a paragraph
+  final String text;
+  const PageBlock(this.item, this.text);
+}
+
+class PageSection {
+  final String heading;
+  final List<PageBlock> blocks;
+  const PageSection(this.heading, this.blocks);
+}
+
+/// A text page of the site (privacy, terms, editorial policy), shown natively in the app.
+class SitePage {
+  final String title, lead, url;
+  final List<PageSection> sections;
+  const SitePage(this.title, this.lead, this.url, this.sections);
+  factory SitePage.fromJson(Map<String, dynamic> j) => SitePage(
+        _s(j['title']),
+        _s(j['lead']),
+        _s(j['url']),
+        [
+          for (final sec in (j['sections'] as List? ?? const []))
+            PageSection(_s((sec as Map)['h']), [
+              for (final b in (sec['blocks'] as List? ?? const []))
+                PageBlock((b as Map)['t'] == 'li', _s(b['x'])),
+            ]),
+        ],
+      );
+}
+
 class Feed {
   final String built;
+  final Map<String, SitePage> pages;
+  final String googleClientId;
   final List<Category> categories;
   final List<Province> provinces;
   final List<String> levels;
@@ -105,6 +138,8 @@ class Feed {
 
   Feed({
     required this.built,
+    required this.pages,
+    required this.googleClientId,
     required this.categories,
     required this.provinces,
     required this.levels,
@@ -116,8 +151,14 @@ class Feed {
 
   factory Feed.fromJson(Map<String, dynamic> j) {
     final site = (j['site'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final appCfg = (j['app'] as Map?)?.cast<String, dynamic>() ?? const {};
     return Feed(
       built: _s(j['built']),
+      pages: {
+        for (final e in ((j['pages'] as Map?) ?? const {}).entries)
+          e.key.toString(): SitePage.fromJson((e.value as Map).cast()),
+      },
+      googleClientId: _s(appCfg['google_client_id']),
       categories: [for (final c in (j['categories'] as List? ?? const [])) Category.fromJson((c as Map).cast())],
       provinces: [
         for (final p in (j['provinces'] as List? ?? const []))

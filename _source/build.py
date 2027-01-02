@@ -4,7 +4,7 @@
 Usage (from the site folder):  python3 _source/build.py
 Edit opportunities in _source/data/opportunities.json, then run this again.
 """
-import json, os, datetime, calendar, re, hashlib, base64
+import json, os, datetime, calendar, re, hashlib, base64, html
 from html import escape as e
 from urllib.parse import quote
 
@@ -2525,7 +2525,26 @@ def build_contact():
 </div></section>"""
     return page("contact.html", "Contact", "Contact SWABUD at info@swabud.tech for questions, corrections, partnerships or to share an opportunity.", body, "")
 
+# Google sign-in inside the Android app uses the phone's account picker. It needs an "Android"
+# OAuth client (package tech.swabud.app + the signing SHA-1) in the same Google Cloud project as
+# this web client. Set APP_GOOGLE_READY = True once that client exists; the app shows the button then.
+APP_GOOGLE_WEB_CLIENT = "472418309909-6nic2hb0q79dis0hgtg1a651dbe6eh37.apps.googleusercontent.com"
+APP_GOOGLE_READY = False
+
+LEGAL_PAGES = {}  # filled by legal(); the app shows these pages natively (api/app.json "pages")
+
+def html_blocks(h):
+    """Legal-page HTML to plain blocks for the app: paragraphs and list items, tags removed."""
+    out = []
+    for kind, inner in re.findall(r"<(p|li)[^>]*>(.*?)</\1>", h, flags=re.S):
+        text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", inner))).strip()
+        if text:
+            out.append({"t": kind, "x": text})
+    return out
+
 def legal(path, eyebrow, h1, lead, sections, desc):
+    LEGAL_PAGES[path.replace(".html", "")] = {"title": h1, "lead": lead, "url": f"https://www.swabud.tech/{path}",
+                                              "sections": [{"h": t, "blocks": html_blocks(h)} for t, h in sections]}
     content = "".join(f'<h2 id="{re.sub("[^a-z0-9]+", "-", t.lower()).strip("-")}">{e(t)}</h2>{h}' for t, h in sections)
     body = page_head(eyebrow, h1, lead, [("index.html", "Home"), ("", h1)]) + f'<section class="section"><div class="wrap"><article class="prose" style="max-width:46rem">{content}</article></div></section>'
     return page(path, h1, desc, body, "")
@@ -2552,6 +2571,7 @@ def build_legal():
         ("Saved opportunities and theme", "<p>Without an account, bookmarks and your light or dark mode choice are stored only in your own browser (local storage) and never reach us. When you log in, your bookmarks are copied to your account so they appear on your other devices. Logging out removes them from that browser.</p>"),
         ("Deleting your account", f"<p>Use Request account deletion in your profile settings, or email <code>{em}</code> from the address on your account. We delete your account, profile, tracker and notes within 30 days. Opportunities you submitted that were published may stay on the site without your name.</p>"),
         ("Cookies and analytics", "<p>The site uses no advertising cookies and no outside analytics company. To count visits, SWABUD records each page view in its own database: the page address, the website that sent you (if any), whether you use a phone, tablet or computer, the time, and a random visitor code kept in your browser. We do not record your IP address or location. If you are logged in, the visit is linked to your account. If your browser sends a Do Not Track or Global Privacy Control signal, no visits are recorded. Visit records are deleted after 13 months.</p>"),
+        ("The SWABUD Android app", "<p>The app uses the same account, profile and saved list as the website. It keeps the latest listings, your saved list, your settings and the interests you pick on your phone, so it works without internet. Deadline reminders are scheduled on your phone and are not sent through a server. The app does not count visits and has no advertising or analytics tools. Reports, messages and account deletion requests you send from the app are delivered to our inbox in the same way as the website's forms.</p>"),
         ("Third-party sites", "<p>Opportunity links open the organizer's own website, which has its own privacy policy. Read it before you apply.</p>"),
         ("Law", "<p>We handle personal information in line with Nepal's Individual Privacy Act, 2018 (2075): collected with consent, for a stated purpose, and not used or shared beyond it.</p>"),
     ], "How SWABUD collects, uses and protects personal information."))
@@ -2699,7 +2719,9 @@ def build_extras(paths):
            "provinces": [{"id": k, "name": n} for k, n in PROVINCES],
            "levels": sorted({o["level"] for o in OPPS if o["level"]}),
            "listings": [app_item(o) for o in OPPS],
-           "check": check_data()}
+           "check": check_data(),
+           "pages": LEGAL_PAGES,
+           "app": {"google_client_id": APP_GOOGLE_WEB_CLIENT if APP_GOOGLE_READY else ""}}
     with open(os.path.join(ROOT, "api", "app.json"), "w", encoding="utf-8") as f:
         json.dump(app, f, ensure_ascii=False, separators=(",", ":"))
 
