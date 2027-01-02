@@ -2622,6 +2622,15 @@ def build_offline():
   <div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem"><button class="btn btn-lime" type="button" data-reload>Try again</button><a class="btn btn-ghost" href="/index.html">Go home</a></div>
 </div></section>"""
     return page("offline.html", "You're offline", "You're offline. SWABUD will load again when you're back online.", body, "", "/", noindex=True)
+# The Play Store app (a Trusted Web Activity of www.swabud.tech). See _source/android/README.md.
+ANDROID_APP = {
+    "package": "tech.swabud.app",
+    "sha256": [
+        "33:5E:F7:27:2A:A6:71:D7:6A:37:27:23:B5:47:DF:8A:7A:4F:A6:59:61:8A:5D:07:8C:10:CC:98:5C:CB:00:44",  # upload key
+    ],
+}
+
+
 def build_extras(paths):
     with open(os.path.join(ROOT, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
@@ -2654,6 +2663,13 @@ def build_extras(paths):
     exp = (BUILD_DATE + datetime.timedelta(days=365)).isoformat()
     with open(os.path.join(ROOT, ".well-known", "security.txt"), "w") as f:
         f.write(f"Contact: mailto:{SITE['email']}\nExpires: {exp}T00:00:00.000Z\nPreferred-Languages: en, ne\nCanonical: {SITE['url']}/.well-known/security.txt\n")
+    # Android app (Google Play): Android opens the app full screen only when this file lists the app's
+    # signing fingerprints. Add the "App signing key" SHA-256 from Play Console > Test and release >
+    # App integrity once the app is created there. Fingerprints are public, not secrets.
+    with open(os.path.join(ROOT, ".well-known", "assetlinks.json"), "w") as f:
+        json.dump([{"relation": ["delegate_permission/common.handle_all_urls"],
+                    "target": {"namespace": "android_app", "package_name": ANDROID_APP["package"],
+                               "sha256_cert_fingerprints": ANDROID_APP["sha256"]}}], f, indent=2)
     # RSS feed
     rfc = lambda dt: datetime.datetime.combine(dt, datetime.time(6, 0)).strftime("%a, %d %b %Y %H:%M:%S +0000")
     items = ""

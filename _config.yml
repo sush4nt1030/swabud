@@ -1,0 +1,3 @@
+# GitHub Pages builds this site with Jekyll, which skips dot-folders by default.
+# .well-known holds assetlinks.json (the Android app) and security.txt.
+include: [".well-known"]

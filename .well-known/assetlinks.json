@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "tech.swabud.app",
+      "sha256_cert_fingerprints": [
+        "33:5E:F7:27:2A:A6:71:D7:6A:37:27:23:B5:47:DF:8A:7A:4F:A6:59:61:8A:5D:07:8C:10:CC:98:5C:CB:00:44"
+      ]
+    }
+  }
+]

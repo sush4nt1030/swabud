@@ -1,5 +1,5 @@
 /* SWABUD app service worker (made by _source/build.py, do not edit by hand) */
-var VER = "202701021436", CACHE = "swabud-" + VER, PAGES = "swabud-pages", CORE = ["/offline.html", "/assets/css/style.css?v=202701021436", "/assets/js/main.js?v=202701021436", "/assets/js/config.js?v=202701021436", "/assets/js/theme.js?v=202701021436", "/assets/js/auth.js?v=202701021436", "/assets/js/member.js?v=202701021436", "/assets/js/live.js?v=202701021436", "/assets/js/nepali-date.js?v=202701021436", "/assets/img/logo-wordmark-white.svg", "/assets/img/logo-wordmark.svg", "/assets/img/icon-192.png"];
+var VER = "202701021452", CACHE = "swabud-" + VER, PAGES = "swabud-pages", CORE = ["/offline.html", "/assets/css/style.css?v=202701021452", "/assets/js/main.js?v=202701021452", "/assets/js/config.js?v=202701021452", "/assets/js/theme.js?v=202701021452", "/assets/js/auth.js?v=202701021452", "/assets/js/member.js?v=202701021452", "/assets/js/live.js?v=202701021452", "/assets/js/nepali-date.js?v=202701021452", "/assets/img/logo-wordmark-white.svg", "/assets/img/logo-wordmark.svg", "/assets/img/icon-192.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(CORE.map(function (u) { return c.add(u).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));
 });
