@@ -2526,7 +2526,7 @@ def build_contact():
     return page("contact.html", "Contact", "Contact SWABUD at info@swabud.tech for questions, corrections, partnerships or to share an opportunity.", body, "")
 
 def legal(path, eyebrow, h1, lead, sections, desc):
-    content = "".join(f"<h2>{e(t)}</h2>{h}" for t, h in sections)
+    content = "".join(f'<h2 id="{re.sub("[^a-z0-9]+", "-", t.lower()).strip("-")}">{e(t)}</h2>{h}' for t, h in sections)
     body = page_head(eyebrow, h1, lead, [("index.html", "Home"), ("", h1)]) + f'<section class="section"><div class="wrap"><article class="prose" style="max-width:46rem">{content}</article></div></section>'
     return page(path, h1, desc, body, "")
 
