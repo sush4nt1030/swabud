@@ -78,9 +78,9 @@ class Reminders {
         final dlDay = sod(o.deadline);
         if (dlDay == null) continue;
         final slots = <(int, String)>[
-          (3, 'closes in 3 days'),
-          (1, 'closes tomorrow'),
-          (0, 'closes today at 11:59 PM'),
+          (3, 'close in 3 days'),
+          (1, 'close tomorrow'),
+          (0, 'close today at 11:59 PM'),
         ];
         for (final (i, s) in slots.indexed) {
           final at = dlDay - s.$1 * kDay + 9 * 3600000; // 9 AM Nepal time
